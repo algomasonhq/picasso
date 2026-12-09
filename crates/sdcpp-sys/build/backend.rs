@@ -200,11 +200,15 @@ mod cuda {
     pub fn link() {
         let root = root().expect("CUDA toolkit not found: set CUDACXX or CUDA_PATH");
         println!("cargo:rerun-if-changed=shim/cuda_driver.c");
-        cc::Build::new()
-            .file("shim/cuda_driver.c")
+        let mut shim = cc::Build::new();
+        shim.file("shim/cuda_driver.c")
             .include(root.join("include"))
-            .warnings_into_errors(true)
-            .compile("picasso_cuda_driver");
+            .warnings_into_errors(true);
+        if windows() {
+            // cuda.h itself uses nameless unions, which MSVC warns about.
+            shim.flag("/wd4201");
+        }
+        shim.compile("picasso_cuda_driver");
         if windows() {
             println!("cargo:rustc-link-lib=static=cudart_static");
             for lib in ["cublas", "cublasLt"] {
