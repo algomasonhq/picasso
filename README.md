@@ -33,10 +33,10 @@ built into the binary; there is no Python, ComfyUI or web UI involved.
 
 ## Install
 
-**Linux:** download `picasso-<version>-linux-x86_64-cuda.tar.gz`, then:
+**Linux:** download `picasso-<version>-linux-x86_64-cuda.tar.xz`, then:
 
 ```sh
-tar xf picasso-*-linux-x86_64-cuda.tar.gz
+tar xf picasso-*-linux-x86_64-cuda.tar.xz
 cd picasso-*/
 ./install.sh            # ~/.local/bin/picasso, a menu entry and an icon
 ./install.sh --remove   # uninstall (models, images and settings are kept)
@@ -180,22 +180,24 @@ git submodule update --init --recursive   # stable-diffusion.cpp
 cargo build --release -p picasso          # target/release/picasso
 scripts/check.sh                          # format, lint, tests (CUDA)
 scripts/check.sh --cpu                    # same, without a GPU toolkit
-scripts/release.sh [cuda|vulkan|…]        # dist/picasso-<version>-linux-<arch>-<backend>.tar.gz
+scripts/release.sh [cuda|vulkan|…]        # dist/picasso-<version>-linux-<arch>-<backend>.tar.xz
 ```
 
 Needs a recent Rust toolchain (edition 2024), CMake, Ninja, a C++17
 compiler and libclang (for the bindings).
 
-Release packages, each built on its own system (`scripts/setup-windows.ps1`
+Release packages are built by GitHub Actions (`.github/workflows/release.yml`):
+pushing a tag like `v0.1.0` builds all three and attaches them to a draft
+release. Locally, each is built on its own system (`scripts/setup-windows.ps1`
 and `scripts/setup-macos.sh` install the tools once):
 
 | Package | Command | Notes |
 |---|---|---|
 | Linux | `scripts/release-linux.sh` | inside Ubuntu 22.04 with Docker, so it runs on glibc 2.35 and newer |
-| Windows | `powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1` | Visual Studio 2022 C++ tools, CUDA 13, LLVM, Ninja, Python; Inno Setup 6 for the installer. Clone with `git -c core.autocrlf=false clone --recursive …` so the stable-diffusion.cpp patches apply |
+| Windows | `powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1` | Visual Studio 2022 C++ tools, CUDA 12.8, LLVM, Ninja, Python; Inno Setup 6 for the installer. Clone with `git -c core.autocrlf=false clone --recursive …` so the stable-diffusion.cpp patches apply |
 | macOS | `scripts/release-macos.sh [--sign "Developer ID Application: …" --notarize PROFILE]` | Apple Silicon; without `--sign` it is signed ad hoc, and other Macs need System Settings → Privacy & Security → Open Anyway the first time |
 
-CUDA release builds carry code for every card since Turing; everyday builds
+CUDA release builds carry code for every GeForce/RTX card since Turing; everyday builds
 only for RTX 40 and 50 (`CUDAARCHS` changes that).
 
 `scripts/icons.py` redraws the icon files from `packaging/linux/picasso.svg`.

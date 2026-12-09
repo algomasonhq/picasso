@@ -38,8 +38,9 @@ Need python "install Python 3"
 # default; they work, so let it through.
 if (-not $env:CUDAFLAGS) { $env:CUDAFLAGS = "-allow-unsupported-compiler" }
 
-# Every NVIDIA card since Turing (RTX 20 / GTX 16), plus PTX for newer ones.
-if (-not $env:CUDAARCHS) { $env:CUDAARCHS = "75-real;80-real;86-real;89-real;120-real;120-virtual" }
+# Every GeForce/RTX card since Turing (RTX 20 / GTX 16), plus PTX for newer
+# ones; not the datacenter-only A100 (sm_80).
+if (-not $env:CUDAARCHS) { $env:CUDAARCHS = "75-real;86-real;89-real;120-real;120-virtual" }
 $target = "target\dist-cuda"
 cargo build --release -p picasso --no-default-features --features cuda --target-dir $target
 if ($LASTEXITCODE) { throw "cargo build failed" }

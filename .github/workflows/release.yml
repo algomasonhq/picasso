@@ -1,0 +1,99 @@
+# Builds the release packages for Linux (CUDA), Windows (CUDA) and macOS
+# (Metal) with the same scripts as a local release.
+#
+# Push a tag like v0.1.0 to build all three and attach them to a draft GitHub
+# release (publish it by hand once checked). "Run workflow" on the Actions tab
+# builds them without a release; the packages are then on the run's page.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      # The CUDA image and the build need ~30 GB; the runner has ~14 GB free.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: scripts/release-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/picasso-*-linux-*.tar.*
+          compression-level: 0
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      # Our patches to stable-diffusion.cpp only apply to LF files.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      # 12.8: the oldest CUDA with RTX 50 support, so drivers from 570 on work.
+      - uses: Jimver/cuda-toolkit@v0.2.36
+        with:
+          cuda: "12.8.1"
+          method: local
+      - run: powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/picasso-*-windows-*.zip
+            dist/picasso-*-windows-*-setup.exe
+          compression-level: 0
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: brew install ninja
+      - run: scripts/release-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/Picasso-*-macos-*.dmg
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the version in Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ "${GITHUB_REF_NAME}" = "v$version" ] || { echo "tag $GITHUB_REF_NAME, Cargo.toml $version"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd packages && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" packages/* --draft --title "Picasso ${GITHUB_REF_NAME#v}" --generate-notes

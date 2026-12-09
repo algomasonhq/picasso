@@ -9,7 +9,7 @@ FROM nvidia/cuda:12.8.0-devel-ubuntu22.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential curl ca-certificates git pkg-config ninja-build \
-        libclang-dev clang python3-pip \
+        libclang-dev clang python3-pip xz-utils \
     && pip3 install --no-cache-dir "cmake>=3.28,<4" \
     && rm -rf /var/lib/apt/lists/*
 
