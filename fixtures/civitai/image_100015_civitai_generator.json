@@ -1,0 +1,53 @@
+{
+ "items": [
+  {
+   "id": 100015,
+   "url": "https://images.example/fixture/237.jpeg",
+   "width": 896,
+   "height": 1152,
+   "baseModel": "Illustrious",
+   "createdAt": "2026-12-07T14:29:44.263Z",
+   "meta": {
+    "seed": 1830195270,
+    "extra": {},
+    "steps": 30,
+    "width": 896,
+    "height": 1152,
+    "prompt": "a lighthouse on a rocky shore at dusk, soft light, nimbus_quartz_65",
+    "sampler": "Euler",
+    "cfgScale": 4,
+    "clipSkip": 2,
+    "priority": "low",
+    "quantity": 2,
+    "workflow": "txt2img",
+    "ecosystem": "Illustrious",
+    "resources": [],
+    "aspectRatio": {
+     "value": "3:4",
+     "width": 896,
+     "height": 1152
+    },
+    "Created Date": "2026-12-07T1428:38.2730978Z",
+    "outputFormat": "jpeg",
+    "negativePrompt": "a lighthouse on a rocky shore at dusk, soft light",
+    "civitaiResources": [
+     {
+      "type": "checkpoint",
+      "weight": 1,
+      "modelVersionId": 200018
+     },
+     {
+      "type": "lora",
+      "weight": 0.7,
+      "modelVersionId": 200020
+     }
+    ],
+    "enhancedCompatibility": false
+   },
+   "modelVersionIds": [
+    200018,
+    200020
+   ]
+  }
+ ]
+}

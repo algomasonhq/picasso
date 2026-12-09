@@ -1,0 +1,21 @@
+# Format, lint and test on every push and pull request.
+# No GPU toolkit on the runners: stable-diffusion.cpp is built CPU-only.
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      # The same nightly as rust-toolchain.toml: newer ones add lints.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-07-19
+          components: rustfmt, clippy
+      - run: sudo apt-get update && sudo apt-get install -y cmake clang libclang-dev
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/check.sh --cpu

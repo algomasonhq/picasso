@@ -1,0 +1,142 @@
+# Picasso — Roadmap
+
+Companion to `SPEC.md`. Each phase ends with a "done when" check that must pass before the next starts.
+Sizes are relative: S (a few sessions), M, L.
+
+## Phase 0 — Foundation and risk spikes (S)
+
+- `git init`, Cargo workspace, empty crates from SPEC §3, rustfmt + `clippy -D warnings`, a single `check` script (fmt, clippy, test).
+- `fixtures/` folder for recorded Civitai JSON.
+- **Spike A:** call `civitai.com/api/v1/images?imageId=…` with a real `civitai.red` image id (with token). Confirms the import path.
+- **Spike B:** build stable-diffusion.cpp with CUDA on this machine, generate one SDXL image with its own CLI. Confirms GPU, drivers, build toolchain.
+
+**Done when:** both spikes pass. If A fails, stop and decide together how `.red` links are handled.
+
+## Phase 1 — Import, no GPU (M) — done
+
+- `domain`: Recipe + TOML round-trip, families, capability table (SD1.x, SDXL, Flux), `validate`.
+- `civitai`: link parser, client, DTOs, tool detection, sampler-name table, meta → Recipe, resource resolution (version id / hash / name).
+- `library` (minimal): scan folders, SHA256 hashing, index file.
+- CLI: `picasso import`, `picasso resolve`.
+
+**Done when:** 10 real Civitai images (A1111, ComfyUI, Civitai-generator, one with no metadata) import into correct recipes; `resolve` lists have / missing / unresolvable correctly.
+
+## Phase 2 — Library and downloads (M) — done
+
+- Incremental hashing (size/mtime), background progress.
+- Bulk by-hash lookup → model info + preview images cache.
+- `downloader`: `.part` files, HTTP Range resume, SHA256 verify, 2 parallel.
+- Hugging Face downloads (Flux text encoders etc.) with `HF_TOKEN` / `[tokens] huggingface`.
+- CLI: `picasso download`, `picasso models`, `picasso scan`.
+
+**Done when:** import → download → resolve shows all ✓; a download killed halfway resumes; a corrupted file is caught.
+
+## Phase 3 — Generate (L) — done
+
+- `sdcpp-sys` (pinned commit, CUDA), `engine` safe wrapper, Recipe → sd.cpp options.
+- Warm model (no reload when only prompt/seed/LoRA change), single GPU queue, progress, cancel.
+- PNG writer: A1111 `parameters` + `picasso-recipe` chunks; `picasso import-png`.
+- `picasso generate` with overrides; SD1.x + SDXL.
+- v-prediction checkpoints (e.g. NoobAI V-Pred): sd.cpp detects them from the `v_pred` key itself.
+- RNG for Civitai-generator images: `cpu` (it runs ComfyUI); `cuda` gave a different composition.
+
+**Done when:** an A1111-made Civitai image reproduces visually close; our PNG re-imports to an identical recipe; a seed-only change starts without reloading the model.
+
+## Phase 4 — MCP (S–M) — done
+
+- `rmcp` server, stdio + streamable HTTP, tools from SPEC §10, progress notifications.
+
+**Done when:** an LLM client (e.g. Claude Code over stdio) goes import → download → generate end to end, and gets the image back.
+
+## Phase 5 — GUI (L) — done
+
+- iced app: recipe panel with capability-driven fields, preview + Original/Mine/Side-by-side, history strip, model browser (cards + carousel), Import ▾ popup, settings.
+- MCP over HTTP served from the running GUI (shared queue and loaded model).
+
+**Done when:** every planned flow works for real; an LLM generating via MCP shows up in the GUI's history.
+
+## Phase 6 — More model families (M)
+
+- Flux.1 already done in Phase 4. Add the image families Civitai users post now and our pinned sd.cpp supports: Krea 2 (incl. Turbo), Anima, MOSS Image. Left out, with reasons in SPEC §4.2: MiniMax H3 Image, Qwen Image 2.1, SD 3.x, Chroma, Z-Image.
+- Per family: capability row, extra files (text encoders, VAE) as normal missing files, sampler check, one Civitai image reproduced.
+
+**Done when:** each added family imports, resolves its extra files, and generates.
+
+## Phase 7 — Reproduction gaps (M)
+
+- "Pick a replacement": a resource Civitai can't find (A1111 LoRA listed by name only) gets a replace action in the model browser.
+- Batch uploads: each image gets its own seed, not the batch's first.
+- Civitai generator images from 2023–24 (neither noise mode reproduces them) and the SD 1.x contrast residual: find the cause or explain it in the app.
+
+**Done when:** every known gap is fixed or shown to the user with a one-line reason.
+
+## Phase 8 — First run and robustness (M)
+
+- Empty start (no models, no history): import is the obvious first action.
+- Tokens: a missing or rejected Civitai / Hugging Face token says so and points to Settings, where it can be entered.
+- Disk-space check before downloads; plain messages for out-of-GPU-memory, no GPU, driver mismatch.
+- Keyboard shortcuts, PNG drop and the file dialog checked in a real window.
+- Memory stays flat over many renders and model switches.
+
+**Done when:** a fresh user account gets from nothing to a reproduced image with only clicks.
+
+## Phase 9 — Ship (S–M)
+
+- GPU backend is a build-time choice (`cuda` today; `vulkan`, `rocm`, `metal` and the rest of ggml's backends selectable, built and tested on their own machines later). Nothing above the engine assumes CUDA.
+- Release build, one binary; `.desktop` entry and icon; release tarball with an install script.
+- CI running `scripts/check.sh` (GPU tests skipped); version tags.
+- README, short user guide, connecting Claude Code / Desktop to the MCP server.
+
+**Done when:** a tagged release installs on a clean Linux box with a supported GPU and generates.
+
+## Plan from 2026-12-08: everything stable-diffusion.cpp supports, in stages
+
+Release 1 = phases 10–11: the most-used families on GPUs under 24 GB VRAM. Later releases add the rest. UI per SPEC §11a.
+
+## Phase 10 — Tabs and image tools (L)
+
+- Tab bar with per-tab state and **Send to**; Input | Result stage.
+- Image to image, Inpaint, Outpaint, Upscale (ESRGAN: Sharpen, Sharpen + new detail), Hires fix — for every family already supported.
+- Settings page with categories and search; history strip as a setting (on by default).
+
+**Done when:** a generated image can go Text to image → Inpaint → Outpaint → Upscale by clicks only, and each tab keeps its own state.
+
+**Status:** tabs, Send to, mask brush, outpaint room picker, Upscale (Sharpen / + new detail), "When done: Make bigger", Settings page with search, history toggle, batches with a grid and click-to-zoom are in. Verified on the GPU with SDXL through the CLI; the GUI chain is checked headless. **Done.**
+
+## Phase 11 — Popular families under 24 GB (M–L)
+
+- Z-Image Turbo, Qwen Image, Chroma, SD 3.5 (then HiDream, FLUX.2 Klein as they fit).
+- Pick the file version that fits the GPU (full / fp8 / GGUF Q8–Q4); offload only when nothing fits.
+
+**Done when:** each family imports, downloads a version that fits a 12–16 GB card, and generates. → **Release 1.**
+
+**Status:** Z-Image Turbo/Base, Qwen Image, Chroma, SD 3.5 (+ Turbo) and FLUX.2 Klein 4B/9B have capability rows, Civitai names and their encoders/VAEs. Extra files come in variants; the one downloaded fits the chosen GPU's memory (fp8/int8 encoders on smaller cards). Checkpoints without a family label are probed with sd.cpp once and cached. Switching a recipe to a family that samples differently brings that family's steps, sampler, schedule and CFG. Verified on the GPU: Z-Image Turbo (a Civitai image reproduced closely), SD 3.5 Medium (fp8, 14 s at 1024²), Chroma1-HD Q8_0 GGUF with a LoRA (Civitai 99557720, 88 s at 832×1216). Qwen Image fp8 (Civitai 119684075, 64 s at 832×1216).
+
+## Phase 12 — Edit tab (M)
+
+- Qwen Image Edit, FLUX.1 Kontext, then FLUX.2 / LongCat / the rest of sd.cpp's edit models; optional reference images.
+
+**Status:** Edit tab for FLUX.1 Kontext, Qwen Image Edit, FLUX.2 Klein and LongCat Image Edit: the start picture plus optional reference pictures (`ref_images`); CLI `--reference`, MCP `references`. Verified on the GPU: FLUX.1 Kontext dev (Q4_K_S GGUF), 30 s at 1024².
+
+## Phase 13 — Video tab (L)
+
+- Wan 2.2 (5B, 14B GGUF), then LTX-2, HunyuanVideo, LingBot, MiniMax-H3. MP4 output and player.
+
+**Status:** Wan 2.2 TI2V 5B and Wan 2.1 (T2V, I2V) through `sd_generate_video`. Clips are written as H.264 MP4 (Cisco's OpenH264 build, downloaded on first use and loaded at run time, + muxide), or as GIF when that is turned off, beside a first-frame PNG that carries the recipe; "Play video" opens it. Verified on the GPU: Wan 2.2 TI2V 5B (Q8_0 GGUF), 49 frames at 704×1280 in 91 s. Video tab with an optional start picture and a length slider. Wan 2.2 A14B (two experts), LTX-2, HunyuanVideo, LingBot and MiniMax-H3 are not in yet.
+
+## Phase 14 — Add-ons (M–L)
+
+- ADetailer (DGL; YOLOv8 detectors pre-converted and hosted), ControlNet, IP-Adapter, PhotoMaker, PuLID, LCM, TAESD live preview, SeedVR2 / Kandinsky ImageSR upscaling.
+
+**Status:** Sharp live previews (tiny TAESD decoders for SD 1.5/SDXL/SD 3/FLUX.1/FLUX.2, fetched quietly once; latent projection otherwise). DGL scripts run in the engine. Upscale ▸ Restore (SeedVR2). Image tab: Keep the outlines (ControlNet canny for SD 1.5, Union for SDXL); Use it as ▸ Its look (IP-Adapter, SD 1.5/SDXL) and ▸ The person in it (PhotoMaker v1, SDXL); also `--outlines`, `--look`, `--person` and the MCP equivalents. All verified on the GPU. LCM works as an ordinary LoRA. After the first release: ADetailer (sd.cpp runs it as a DGL script; its YOLOv8 detectors ship as PyTorch `.pt` and need converting to safetensors, and an in-app converter that needs no Python is parked on branch `wip/yolo-converter`). Skipped: PuLID and PhotoMaker v2, which need a Python/insightface step and so can't ship in the single binary.
+
+## Phase 15 — Long tail and node editor (L)
+
+- Remaining sd.cpp families.
+- ComfyUI-like node editor that builds sd.cpp DGL scripts: creative workflows without custom-node downloads.
+
+**Status:** sd.cpp architecture names for the Wan, SDXL/SD 1.x variants and FLUX.2 Klein map to families. Added ERNIE Image (+Turbo), Ovis Image, LongCat Image (+Edit), Chroma Radiance. Node editor (Settings ▸ General ▸ Show the node editor, then the Nodes button): a list of nodes, one sd.cpp DGL built-in each (the catalog is read from sd.cpp's `dgl-builtins.md`, so new built-ins appear on their own); inputs are typed in, wired from an earlier node's result or one of its fields, or written as `=expression`; model paths have Browse. It shows the script as it is built, runs it on the GPU and saves the picture with the script as its text. Starts from a text-to-image graph (verified on the GPU with SDXL).
+
+## Later (not committed)
+
+Civitai search in the model browser · variations (subseeds) · Windows / macOS builds.

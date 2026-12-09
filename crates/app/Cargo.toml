@@ -1,0 +1,45 @@
+[package]
+name = "picasso"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Generate images from Civitai recipes or your own, on your GPU."
+
+[features]
+default = ["cuda"]
+# GPU backend, passed down to stable-diffusion.cpp's build (pick one).
+cuda = ["picasso-service/cuda"]
+rocm = ["picasso-service/rocm"]
+vulkan = ["picasso-service/vulkan"]
+metal = ["picasso-service/metal"]
+opencl = ["picasso-service/opencl"]
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "picasso"
+path = "src/main.rs"
+
+[dependencies]
+picasso-cli = { path = "../cli" }
+picasso-mcp = { path = "../mcp" }
+picasso-gui = { path = "../gui" }
+picasso-service = { path = "../service" }
+clap.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+serde.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+directories.workspace = true
+tracing-subscriber.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_System_Console"] }
+
+[build-dependencies]
+winresource = "0.1.34"
+
+[dev-dependencies]
+tempfile.workspace = true

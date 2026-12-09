@@ -1,0 +1,137 @@
+{
+ "id": 200010,
+ "modelId": 300009,
+ "name": "v10.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [
+  "trigger0"
+ ],
+ "model": {
+  "name": "Sierra Zephyr 18",
+  "type": "LORA"
+ },
+ "files": [
+  {
+   "name": "raven_sierra_17.safetensors",
+   "sizeKB": 445813.36328125,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "864157498EFC8D1608CF01DE1FC713BDC7FA46D41910E255FF8B2C90323265CA"
+   },
+   "downloadUrl": "https://downloads.example/models/200010"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/82.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 24,
+    "prompt": "a quiet street",
+    "sampler": "Euler",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/83.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/84.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 38,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/85.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/86.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 38,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/87.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 36,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/88.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/89.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/90.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  },
+  {
+   "url": "https://images.example/fixture/91.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5
+   }
+  }
+ ]
+}

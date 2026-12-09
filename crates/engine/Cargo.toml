@@ -1,0 +1,23 @@
+[package]
+name = "picasso-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Safe wrapper over stable-diffusion.cpp: Recipe to image on the GPU."
+
+[features]
+# GPU backend, passed down to stable-diffusion.cpp's build (pick one).
+cuda = ["picasso-sdcpp-sys/cuda"]
+rocm = ["picasso-sdcpp-sys/rocm"]
+vulkan = ["picasso-sdcpp-sys/vulkan"]
+metal = ["picasso-sdcpp-sys/metal"]
+opencl = ["picasso-sdcpp-sys/opencl"]
+
+[lints]
+workspace = true
+
+[dependencies]
+picasso-domain = { path = "../domain" }
+picasso-sdcpp-sys = { path = "../sdcpp-sys" }
+thiserror.workspace = true
+tracing.workspace = true

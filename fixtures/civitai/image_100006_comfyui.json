@@ -1,0 +1,41 @@
+{
+ "items": [
+  {
+   "id": 100006,
+   "url": "https://images.example/fixture/228.jpeg",
+   "width": 832,
+   "height": 1216,
+   "baseModel": "Illustrious",
+   "createdAt": "2026-12-02T16:17:46.089Z",
+   "meta": {
+    "seed": 746980175998518,
+    "Model": "dune_yarrow_55.safetensors",
+    "comfy": "{\"prompt\": {}, \"workflow\": {}}",
+    "steps": 40,
+    "width": 832,
+    "engine": "ComfyUI",
+    "hashes": {
+     "model": "ed252a3d64"
+    },
+    "height": 1216,
+    "prompt": "a lighthouse on a rocky shore at dusk, soft light",
+    "Denoise": "1.0",
+    "sampler": "DPM++ 2M Karras",
+    "cfgScale": 6,
+    "resources": [
+     {
+      "hash": "ed252a3d64",
+      "name": "dune_yarrow_55.safetensors",
+      "type": "model"
+     }
+    ],
+    "Model hash": "ed252a3d64",
+    "negativePrompt": "a lighthouse on a rocky shore at dusk, soft light",
+    "Metadata generator version": "1.4.3"
+   },
+   "modelVersionIds": [
+    200026
+   ]
+  }
+ ]
+}

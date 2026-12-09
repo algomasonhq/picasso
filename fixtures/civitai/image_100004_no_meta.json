@@ -1,0 +1,19 @@
+{
+ "items": [
+  {
+   "id": 100004,
+   "url": "https://images.example/fixture/226.jpeg",
+   "width": 1248,
+   "height": 1824,
+   "baseModel": "Illustrious",
+   "createdAt": "2026-12-03T00:07:00.000Z",
+   "meta": null,
+   "modelVersionIds": [
+    200003,
+    200004,
+    200013,
+    200029
+   ]
+  }
+ ]
+}

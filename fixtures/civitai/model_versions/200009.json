@@ -1,0 +1,167 @@
+{
+ "id": 200009,
+ "modelId": 300005,
+ "name": "v9.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [
+  "trigger0"
+ ],
+ "model": {
+  "name": "Juniper Orchid 9",
+  "type": "TextualInversion"
+ },
+ "files": [
+  {
+   "name": "quartz_lagoon_16.safetensors",
+   "sizeKB": 168.1484375,
+   "type": "Negative",
+   "primary": true,
+   "hashes": {
+    "SHA256": "EA01F8A14562F5865BD65447826D8A2210064C26BA7ED2E124379771965F17AA"
+   },
+   "downloadUrl": "https://downloads.example/models/200009"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/72.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/73.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/74.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 3,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/75.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/76.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 2.5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/77.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/78.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/79.jpeg",
+   "type": "image",
+   "nsfwLevel": 8,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 3.5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/80.jpeg",
+   "type": "image",
+   "nsfwLevel": 16,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 3.5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/81.jpeg",
+   "type": "image",
+   "nsfwLevel": 16,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 3.5,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  }
+ ]
+}

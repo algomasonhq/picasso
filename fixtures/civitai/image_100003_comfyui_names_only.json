@@ -1,0 +1,44 @@
+{
+ "items": [
+  {
+   "id": 100003,
+   "url": "https://images.example/fixture/225.jpeg",
+   "width": 720,
+   "height": 1024,
+   "baseModel": null,
+   "createdAt": "2026-11-27T12:01:52.197Z",
+   "meta": {
+    "id": 100003,
+    "meta": {
+     "seed": 957994112938968,
+     "vaes": [
+      "violet_umber_47.safetensors"
+     ],
+     "Model": "dune_yarrow_29",
+     "comfy": "{\"prompt\": {}, \"workflow\": {}}",
+     "steps": 30,
+     "width": 720,
+     "engine": "ComfyUI",
+     "height": 1024,
+     "models": [
+      "dune_yarrow_29.safetensors"
+     ],
+     "prompt": "a lighthouse on a rocky shore at dusk, soft light",
+     "denoise": 1,
+     "sampler": "er_sde",
+     "cfgScale": 4,
+     "scheduler": "simple",
+     "negativePrompt": "a lighthouse on a rocky shore at dusk, soft light",
+     "additionalResources": [
+      {
+       "name": "folder\\indigo_harbor_34.safetensors",
+       "type": "lora",
+       "strength": 1
+      }
+     ]
+    }
+   },
+   "modelVersionIds": []
+  }
+ ]
+}

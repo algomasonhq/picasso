@@ -1,0 +1,35 @@
+diff --git a/src/dgl/models/denoising_parameterization.cpp b/src/dgl/models/denoising_parameterization.cpp
+index 803ef4a..67a2c3b 100644
+--- a/src/dgl/models/denoising_parameterization.cpp
++++ b/src/dgl/models/denoising_parameterization.cpp
+@@ -36,6 +36,19 @@ namespace sd::dgl::models {
+         }
+     }
+ 
++    // Zero terminal SNR (Lin et al. 2023), as A1111 and Forge apply it to
++    // checkpoints that carry a `ztsnr` key. A zero last alpha would give an
++    // infinite sigma, so it is pinned to the same tiny value they use.
++    static void rescale_zero_terminal_snr(std::vector<float>& alphas_cumprod) {
++        const double first = std::sqrt(alphas_cumprod.front());
++        const double last  = std::sqrt(alphas_cumprod.back());
++        for (auto& alpha : alphas_cumprod) {
++            const double scaled = (std::sqrt(alpha) - last) * first / (first - last);
++            alpha               = static_cast<float>(scaled * scaled);
++        }
++        alphas_cumprod.back() = 4.8973451890853435e-08f;
++    }
++
+     DenoisingParameterization::DenoisingParameterization(SDVersion version, prediction_t prediction, const String2TensorStorage& tensors, const std::vector<float>& file_alphas)
+         : version_(version), prediction_(prediction) {
+         const auto* definition = find_model_definition(version);
+@@ -131,6 +144,10 @@ namespace sd::dgl::models {
+         } else {
+             calculate_alphas_cumprod(alphas_cumprod.data());
+         }
++        if (prediction_ == V_PRED && tensors.count("ztsnr")) {
++            LOG_INFO("rescaling noise schedule to zero terminal SNR");
++            rescale_zero_terminal_snr(alphas_cumprod);
++        }
+         for (int i = 0; i < TIMESTEPS; i++) {
+             comp_vis_denoiser->sigmas[i]     = std::sqrt((1 - alphas_cumprod[i]) / alphas_cumprod[i]);
+             comp_vis_denoiser->log_sigmas[i] = std::log(comp_vis_denoiser->sigmas[i]);

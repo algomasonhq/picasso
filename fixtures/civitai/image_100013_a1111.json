@@ -1,0 +1,54 @@
+{
+ "items": [
+  {
+   "id": 100013,
+   "url": "https://images.example/fixture/235.jpeg",
+   "width": 2048,
+   "height": 2048,
+   "baseModel": "NoobAI",
+   "createdAt": "2026-12-07T14:24:53.401Z",
+   "meta": {
+    "seed": 431578735,
+    "Model": "indigo_harbor_60",
+    "steps": 50,
+    "width": 1024,
+    "hashes": {
+     "model": "175f1d1e15"
+    },
+    "height": 1024,
+    "prompt": "a lighthouse on a rocky shore at dusk, soft light, <lora:024e879906dc85531ffc9ff07b6ab92f5c2ac2935545d7697aec92e828128e5b:1>, <lora:kestrel_violet_62:5>, <lora:kestrel_violet_62:1>, <lora:lagoon_cobalt_63:0.45>, meadow_juniper_12",
+    "Version": "v1.10.1",
+    "sampler": "Euler a",
+    "cfgScale": 3.5,
+    "resources": [
+     {
+      "name": "024e879906dc85531ffc9ff07b6ab92f5c2ac2935545d7697aec92e828128e5b",
+      "type": "lora",
+      "weight": 1
+     },
+     {
+      "name": "lagoon_cobalt_63",
+      "type": "lora",
+      "weight": 0.45
+     },
+     {
+      "hash": "175f1d1e15",
+      "name": "indigo_harbor_60",
+      "type": "model"
+     }
+    ],
+    "Model hash": "175f1d1e15",
+    "Hires steps": "15",
+    "Hires resize": "2048x2048",
+    "Schedule type": "Automatic",
+    "Hires upscaler": "R-ESRGAN 2x",
+    "negativePrompt": "a lighthouse on a rocky shore at dusk, soft light",
+    "Hires CFG Scale": "3.5",
+    "Denoising strength": "0.33"
+   },
+   "modelVersionIds": [
+    200028
+   ]
+  }
+ ]
+}

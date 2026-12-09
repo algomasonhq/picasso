@@ -1,0 +1,95 @@
+{
+ "id": 200022,
+ "modelId": 300020,
+ "name": "v22.0",
+ "baseModel": "Flux.1 D",
+ "trainedWords": [],
+ "model": {
+  "name": "Quartz Lagoon 42",
+  "type": "Checkpoint"
+ },
+ "files": [
+  {
+   "name": "orchid_xenon_40.safetensors",
+   "sizeKB": 23245051.3203125,
+   "type": "Model",
+   "primary": false,
+   "hashes": {
+    "SHA256": "55797FE9135EDBB9D214661E318100F21013B6D2C336D3F7C498D7ADFDF7E8D8"
+   },
+   "downloadUrl": "https://downloads.example/models/200022"
+  },
+  {
+   "name": "pebble_ember_41.safetensors",
+   "sizeKB": 16678605.42773438,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "90DD8F4FF59D488982C7C99BE7DAEB87F4981A015629BA6E0F99FC0E96F85671"
+   },
+   "downloadUrl": "https://downloads.example/models/200022"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/180.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/181.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/182.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/183.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/184.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/185.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/186.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/187.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/188.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  },
+  {
+   "url": "https://images.example/fixture/189.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  }
+ ]
+}

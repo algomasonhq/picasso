@@ -1,0 +1,39 @@
+{
+ "id": 200023,
+ "modelId": 300021,
+ "name": "v23.0",
+ "baseModel": "Krea 2",
+ "trainedWords": [],
+ "model": {
+  "name": "Sierra Zephyr 44",
+  "type": "LORA"
+ },
+ "files": [
+  {
+   "name": "raven_sierra_43.safetensors",
+   "sizeKB": 1.015625,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "F9817B8212E0810D3E5AD5C10A142B26A279DA3A9C22E357F58EACEB63F97B17"
+   },
+   "downloadUrl": "https://downloads.example/models/200023"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/190.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 9,
+    "width": 2048,
+    "height": 1440,
+    "prompt": "a quiet street",
+    "sampler": "Euler",
+    "cfgScale": 1,
+    "scheduler": "bong_tangent"
+   }
+  }
+ ]
+}

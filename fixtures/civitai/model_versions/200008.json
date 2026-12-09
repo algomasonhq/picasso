@@ -1,0 +1,105 @@
+{
+ "id": 200008,
+ "modelId": 300008,
+ "name": "v8.0",
+ "baseModel": "SDXL 1.0",
+ "trainedWords": [],
+ "model": {
+  "name": "Pebble Ember 15",
+  "type": "Checkpoint"
+ },
+ "files": [
+  {
+   "name": "orchid_xenon_14.safetensors",
+   "sizeKB": 6938816.49609375,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "A1FB057D8B9973D4523F9EE7B2A1E091197922FF54BF733C904611B2298D0B7D"
+   },
+   "downloadUrl": "https://downloads.example/models/200008"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/62.jpeg",
+   "type": "video",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/63.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/64.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/65.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/66.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/67.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/68.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/69.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/70.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/71.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "id": 200003,
+ "modelId": 300003,
+ "name": "v3.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [
+  "trigger0",
+  "trigger1"
+ ],
+ "model": {
+  "name": "Fern Meadow 5",
+  "type": "LORA"
+ },
+ "files": [
+  {
+   "name": "ember_fern_4.safetensors",
+   "sizeKB": 28252.99609375,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "56E08006FA96E3C20A11F859D85971D28A1F71DD64A2B25EA2DD4626B7A5D654"
+   },
+   "downloadUrl": "https://downloads.example/models/200003"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/21.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "Size": "3328x4608",
+    "steps": 28,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M",
+    "cfgScale": 6,
+    "clipSkip": 2,
+    "Schedule type": "Karras"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/22.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "3328x4608",
+    "steps": 27,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Karras"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/23.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "3072x4608",
+    "steps": 25,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Karras"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/24.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "Size": "3328x4608",
+    "steps": 25,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Karras"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/25.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "3328x4864",
+    "steps": 28,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 6.5,
+    "clipSkip": 2,
+    "Schedule type": "Karras"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/26.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "Size": "3072x4608",
+    "steps": 28,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5.5,
+    "clipSkip": 2,
+    "Schedule type": "Karras"
+   }
+  }
+ ]
+}

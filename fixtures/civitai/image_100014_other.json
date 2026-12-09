@@ -1,0 +1,40 @@
+{
+ "items": [
+  {
+   "id": 100014,
+   "url": "https://images.example/fixture/236.jpeg",
+   "width": 832,
+   "height": 1216,
+   "baseModel": "SDXL 1.0",
+   "createdAt": "2026-12-07T14:24:18.814Z",
+   "meta": {
+    "seed": 2453589576,
+    "steps": 35,
+    "width": 832,
+    "height": 1216,
+    "prompt": "a lighthouse on a rocky shore at dusk, soft light",
+    "sampler": "DPM++ 2M Karras",
+    "cfgScale": 6.5,
+    "clipSkip": 2,
+    "resources": [],
+    "Created Date": "2025-11-11T1126:40.4058605Z",
+    "negativePrompt": "a lighthouse on a rocky shore at dusk, soft light",
+    "civitaiResources": [
+     {
+      "type": "checkpoint",
+      "modelVersionId": 200008
+     },
+     {
+      "type": "lora",
+      "weight": 0.9,
+      "modelVersionId": 200021
+     }
+    ]
+   },
+   "modelVersionIds": [
+    200021,
+    200008
+   ]
+  }
+ ]
+}

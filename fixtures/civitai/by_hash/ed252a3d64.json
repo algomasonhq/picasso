@@ -1,0 +1,135 @@
+{
+ "id": 200026,
+ "modelId": 300024,
+ "name": "v26.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [],
+ "model": {
+  "name": "Yarrow Pebble 50",
+  "type": "Checkpoint"
+ },
+ "files": [
+  {
+   "name": "xenon_indigo_49.safetensors",
+   "sizeKB": 6775430.376953125,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "ED252A3D64166A606E31A801C2BE6237CB2EB94E47CA968331D7142136AC1FD6"
+   },
+   "downloadUrl": "https://downloads.example/models/200026"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/202.jpeg",
+   "type": "video",
+   "nsfwLevel": 2,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/203.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M Karras",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/204.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE Karras",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/205.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE Karras",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/206.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE Karras",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/207.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE Karras",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/208.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/209.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M Karras",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/210.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE Karras",
+    "cfgScale": 7
+   }
+  },
+  {
+   "url": "https://images.example/fixture/211.jpeg",
+   "type": "image",
+   "nsfwLevel": 4,
+   "meta": {
+    "steps": 35,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE Karras",
+    "cfgScale": 7
+   }
+  }
+ ]
+}

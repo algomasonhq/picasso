@@ -1,0 +1,20 @@
+[package]
+name = "picasso-civitai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Civitai link parsing, API client and image-metadata to Recipe mapping."
+
+[lints]
+workspace = true
+
+[dependencies]
+picasso-domain = { path = "../domain" }
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

@@ -1,0 +1,5 @@
+/target
+/spikes
+*.part
+.env
+/dist

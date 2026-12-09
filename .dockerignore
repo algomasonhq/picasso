@@ -1,0 +1,3 @@
+# Only the release image reads the build context; it needs just this file.
+*
+!rust-toolchain.toml

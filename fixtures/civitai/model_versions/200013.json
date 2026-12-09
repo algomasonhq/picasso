@@ -1,0 +1,109 @@
+{
+ "id": 200013,
+ "modelId": 300012,
+ "name": "v13.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [],
+ "model": {
+  "name": "Yarrow Pebble 24",
+  "type": "Checkpoint"
+ },
+ "files": [
+  {
+   "name": "xenon_indigo_23.safetensors",
+   "sizeKB": 6775430.353515625,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "F4D3F51C37843077B747843A3B5B05A01D38F7A0E662E0B773369B201ABBB465"
+   },
+   "downloadUrl": "https://downloads.example/models/200013"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/112.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "1024x1360",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/113.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "Size": "1024x1360",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/114.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "1024x1360",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/115.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "1024x1360",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/116.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "1024x1360",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/117.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "1024x1360",
+    "steps": 30,
+    "prompt": "a quiet street",
+    "sampler": "Euler a",
+    "cfgScale": 7,
+    "clipSkip": 2,
+    "Schedule type": "Automatic"
+   }
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "items": [
+  {
+   "id": 100010,
+   "url": "https://images.example/fixture/232.jpeg",
+   "width": 512,
+   "height": 768,
+   "baseModel": "SD 1.5",
+   "createdAt": "2026-12-07T10:10:05.433Z",
+   "meta": {
+    "id": 100010,
+    "meta": {
+     "seed": 1996559795,
+     "extra": {},
+     "steps": 33,
+     "width": 512,
+     "height": 768,
+     "prompt": "a lighthouse on a rocky shore at dusk, soft light",
+     "sampler": "DPM++ 2M Karras",
+     "cfgScale": 7,
+     "clipSkip": 2,
+     "priority": "low",
+     "quantity": 1,
+     "workflow": "txt2img",
+     "ecosystem": "SD1",
+     "resources": [],
+     "aspectRatio": {
+      "value": "2:3",
+      "width": 512,
+      "height": 768
+     },
+     "Created Date": "2026-12-07T1009:41.8621060Z",
+     "outputFormat": "jpeg",
+     "civitaiResources": [
+      {
+       "type": "checkpoint",
+       "weight": 1,
+       "modelVersionId": 200002
+      }
+     ],
+     "enhancedCompatibility": false
+    }
+   },
+   "modelVersionIds": [
+    200002
+   ]
+  }
+ ]
+}

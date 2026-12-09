@@ -1,0 +1,64 @@
+{
+ "id": 200015,
+ "modelId": 300014,
+ "name": "v15.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [],
+ "model": {
+  "name": "Birch Kestrel 27",
+  "type": "LORA"
+ },
+ "files": [
+  {
+   "name": "meadow_juniper_12.safetensors",
+   "sizeKB": 223110.82421875,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "B303CC3705C48FF30E44D2739B73E582E76078EF539D4A0EDF2771DAC62C0DFE"
+   },
+   "downloadUrl": "https://downloads.example/models/200015"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/120.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 40,
+    "prompt": "a quiet street",
+    "sampler": "Euler",
+    "cfgScale": 3,
+    "clipSkip": 2
+   }
+  },
+  {
+   "url": "https://images.example/fixture/121.jpeg",
+   "type": "image",
+   "nsfwLevel": 2,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 40,
+    "prompt": "a quiet street",
+    "sampler": "Euler",
+    "cfgScale": 3,
+    "clipSkip": 2
+   }
+  },
+  {
+   "url": "https://images.example/fixture/122.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "832x1216",
+    "steps": 40,
+    "prompt": "a quiet street",
+    "sampler": "Euler",
+    "cfgScale": 3,
+    "clipSkip": 2
+   }
+  }
+ ]
+}

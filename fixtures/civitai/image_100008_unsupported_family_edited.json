@@ -1,0 +1,63 @@
+{
+ "items": [
+  {
+   "id": 100008,
+   "url": "https://images.example/fixture/230.jpeg",
+   "width": 1776,
+   "height": 2368,
+   "baseModel": "MiniMax H3 Image",
+   "createdAt": "2026-12-06T04:53:14.795Z",
+   "meta": {
+    "VAE": "violet_umber_47.safetensors",
+    "seed": 835646848956421,
+    "Model": "ember_fern_56.safetensors",
+    "steps": 12,
+    "width": 1776,
+    "hashes": {
+     "vae": "9f35ea2303",
+     "model": "EDFE3DBDBC",
+     "lora:fern_meadow_57": "f9817b8212",
+     "lora:granite_tundra_58": "f2effc64f0"
+    },
+    "height": 2368,
+    "prompt": "a lighthouse on a rocky shore at dusk, soft light, <lora:granite_tundra_58:1.0>, <lora:fern_meadow_57:1.0>, raven_sierra_43, tundra_granite_45, meadow_juniper_12",
+    "Denoise": "1.0",
+    "sampler": "Euler",
+    "cfgScale": 1,
+    "resources": [
+     {
+      "hash": "f2effc64f0",
+      "name": "granite_tundra_58",
+      "type": "lora",
+      "weight": 1
+     },
+     {
+      "hash": "f9817b8212",
+      "name": "fern_meadow_57",
+      "type": "lora"
+     },
+     {
+      "hash": "EDFE3DBDBC",
+      "name": "ember_fern_56.safetensors",
+      "type": "model"
+     }
+    ],
+    "Model hash": "EDFE3DBDBC",
+    "Weight dtype": "default",
+    "CLIP_1 Model name": "harbor_amber_59",
+    "Lora_0 Model hash": "f2effc64f0",
+    "Lora_0 Model name": "granite_tundra_58.safetensors",
+    "Lora_1 Model hash": "f9817b8212",
+    "Lora_1 Model name": "fern_meadow_57.safetensors",
+    "Lora_0 Strength model": "1.0",
+    "Lora_1 Strength model": "1.0",
+    "Metadata generator version": "1.4.3"
+   },
+   "modelVersionIds": [
+    200030,
+    200023,
+    200024
+   ]
+  }
+ ]
+}

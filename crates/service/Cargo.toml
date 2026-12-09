@@ -1,0 +1,48 @@
+[package]
+name = "picasso-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Single entry point for all front ends: import, resolve, download, generate, history."
+
+[features]
+# GPU backend, passed down to stable-diffusion.cpp's build (pick one).
+cuda = ["picasso-engine/cuda"]
+rocm = ["picasso-engine/rocm"]
+vulkan = ["picasso-engine/vulkan"]
+metal = ["picasso-engine/metal"]
+opencl = ["picasso-engine/opencl"]
+
+[lints]
+workspace = true
+
+[dependencies]
+picasso-domain = { path = "../domain" }
+picasso-civitai = { path = "../civitai" }
+picasso-library = { path = "../library" }
+picasso-downloader = { path = "../downloader" }
+picasso-engine = { path = "../engine" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+png.workspace = true
+jpeg-encoder.workspace = true
+image.workspace = true
+imageproc.workspace = true
+openh264.workspace = true
+bzip2.workspace = true
+muxide.workspace = true
+jiff.workspace = true
+toml.workspace = true
+trash.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile.workspace = true

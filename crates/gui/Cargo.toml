@@ -1,0 +1,24 @@
+[package]
+name = "picasso-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "iced desktop front end."
+
+[lints]
+workspace = true
+
+[dependencies]
+picasso-service = { path = "../service" }
+picasso-mcp = { path = "../mcp" }
+iced.workspace = true
+rfd.workspace = true
+opener.workspace = true
+jiff.workspace = true
+tokio = { workspace = true, features = ["time"] }
+tracing.workspace = true
+anyhow.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+iced_test = "0.14.0"

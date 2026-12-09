@@ -1,0 +1,31 @@
+{
+ "id": 200027,
+ "modelId": 300025,
+ "name": "v27.0",
+ "baseModel": "Krea 2 Turbo",
+ "trainedWords": [],
+ "model": {
+  "name": "Amber Dune 52",
+  "type": "Checkpoint"
+ },
+ "files": [
+  {
+   "name": "zephyr_willow_51.safetensors",
+   "sizeKB": 12833721.46875,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "2E157572BDA691CDA26071C1A8F47F5988742E4636CF66D9C6271C5DB2EF6C16"
+   },
+   "downloadUrl": "https://downloads.example/models/200027"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/212.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  }
+ ]
+}

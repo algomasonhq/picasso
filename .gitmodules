@@ -1,0 +1,4 @@
+[submodule "crates/sdcpp-sys/stable-diffusion.cpp"]
+	path = crates/sdcpp-sys/stable-diffusion.cpp
+	url = https://github.com/leejet/stable-diffusion.cpp.git
+	ignore = dirty

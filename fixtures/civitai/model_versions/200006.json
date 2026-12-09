@@ -1,0 +1,152 @@
+{
+ "id": 200006,
+ "modelId": 300006,
+ "name": "v6.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [
+  "trigger0"
+ ],
+ "model": {
+  "name": "Lagoon Cobalt 11",
+  "type": "LORA"
+ },
+ "files": [
+  {
+   "name": "kestrel_violet_10.safetensors",
+   "sizeKB": 894702.1796875,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "FC3508A478DEA01B813D3F29235634CF14C00C083B472849B5AA598A491252E9"
+   },
+   "downloadUrl": "https://downloads.example/models/200006"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/43.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "928x1344",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/44.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "prompt": "a quiet street"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/45.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "840x1224",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/46.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "840x1224",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/47.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "848x1160",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/48.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "848x1240",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/49.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "1416x744",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/50.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "928x1344",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/51.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "840x1224",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  },
+  {
+   "url": "https://images.example/fixture/52.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "840x1224",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "DPM++ 2M SDE",
+    "cfgScale": 5,
+    "Schedule type": "SGM Uniform"
+   }
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "id": 200025,
+ "modelId": 300023,
+ "name": "v25.0",
+ "baseModel": "Other",
+ "trainedWords": [],
+ "model": {
+  "name": "Willow Birch 48",
+  "type": "Checkpoint"
+ },
+ "files": [
+  {
+   "name": "violet_umber_47.safetensors",
+   "sizeKB": 247857.662109375,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "9F35EA2303398E78A5FF4EE129F92DFCD47D7706954644B64B0D509FA6EDA0DA"
+   },
+   "downloadUrl": "https://downloads.example/models/200025"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/201.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": null
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+[package]
+name = "picasso-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Command-line front end."
+
+[lints]
+workspace = true
+
+[dependencies]
+picasso-service = { path = "../service" }
+clap.workspace = true
+anyhow.workspace = true
+futures-util.workspace = true

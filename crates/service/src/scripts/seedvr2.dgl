@@ -1,0 +1,46 @@
+# SeedVR2: restores and enlarges one picture (after sd.cpp's
+# docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl). Picasso fills in the
+# values in `var` (strings as JSON literals); the picture comes in as an input.
+
+var {
+    dit_path = @DIT@
+    vae_path = @VAE@
+    width = @WIDTH@
+    height = @HEIGHT@
+    seed = @SEED@
+}
+
+fn prepare(frames, width, height, count) {
+    aligned_width = math::ceil_div(width, 16) * 16
+    aligned_height = math::ceil_div(height, 16) * 16
+    padded_count = math::ceil_div(count - 1, 4) * 4 + 1
+    planar = tensor::permute(tensor::cast(frames, "f32"), axes = [1, 2, 3, 0])
+    pixels = tensor::div(planar, 255.0)
+    scaled = tensor::clamp(tensor::interpolate(pixels, [width, height], mode = "bicubic"), min = 0, max = 1)
+    padded = tensor::pad(scaled, [0, aligned_width - width, 0, aligned_height - height])
+    tail = tensor::full([padded_count - count], count - 1, dtype = "i64")
+    indices = tensor::concat([tensor::arange(0, count), tail], axis = 0)
+    extended = tensor::index_select(padded, axis = 2, indices = indices)
+    return tensor::reshape(extended, [aligned_width, aligned_height, padded_count, 3, 1])
+}
+
+fn main(picture) {
+    dit = load_dit(dit_path)
+    vae = load_vae(vae_path)
+    frames = tensor::unsqueeze(picture, axis = 3)
+    rng = make_rng("cuda", seed = seed)
+    embedding = seedvr2::positive_embedding(dit)
+    pixels = prepare(frames, width, height, 1)
+    encoded = vae_encode(vae, pixels, rng = rng, posterior = "mode")
+    condition_latent = vae_to_dit_latents(vae, encoded)
+    shape = tensor::shape(encoded)
+    mask = tensor::full([shape[0], shape[1], shape[2], 1, shape[4]], 1)
+    condition = { crossattn = embedding, concat = tensor::concat([condition_latent, mask], axis = 3) }
+    noise = tensor::randn_like(condition_latent, rng = rng)
+    latent = sample(noise, tensor::vector([1.0, 0.0]), predict = predictor(dit, condition), method = "euler", rng = rng)
+    decoded = vae_decode(vae, dit_to_vae_latents(vae, latent), dtype = "f32")
+    cropped = tensor::crop(decoded, axes = [0, 1, 2], start = [0, 0, 0], size = [width, height, 1])
+    planar = tensor::reshape(cropped, [width, height, 1, 3])
+    output = tensor::cast(tensor::mul(tensor::permute(planar, axes = [3, 0, 1, 2]), 255.0), "u8")
+    return { image = output[:, :, :, 0] }
+}

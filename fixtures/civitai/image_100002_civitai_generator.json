@@ -1,0 +1,85 @@
+{
+ "items": [
+  {
+   "id": 100002,
+   "url": "https://images.example/fixture/224.jpeg",
+   "width": 832,
+   "height": 1216,
+   "baseModel": "Illustrious",
+   "createdAt": "2026-08-22T08:29:05.432Z",
+   "meta": {
+    "id": 100002,
+    "meta": {
+     "seed": 2381788389,
+     "extra": {},
+     "steps": 25,
+     "width": 832,
+     "height": 1216,
+     "prompt": "a lighthouse on a rocky shore at dusk, soft light BREAK calm sea, gulls",
+     "sampler": "Euler",
+     "cfgScale": 4,
+     "clipSkip": 2,
+     "priority": "low",
+     "quantity": 1,
+     "workflow": "txt2img",
+     "ecosystem": "Illustrious",
+     "resources": [],
+     "aspectRatio": {
+      "value": "2:3",
+      "width": 832,
+      "height": 1216
+     },
+     "Created Date": "2026-08-21T1602:43.9329030Z",
+     "outputFormat": "jpeg",
+     "negativePrompt": "a lighthouse on a rocky shore at dusk, soft light",
+     "civitaiResources": [
+      {
+       "type": "checkpoint",
+       "weight": 1,
+       "modelVersionId": 200016
+      },
+      {
+       "type": "lora",
+       "weight": 0.8,
+       "modelVersionId": 200007
+      },
+      {
+       "type": "lora",
+       "weight": 0.4,
+       "modelVersionId": 200012
+      },
+      {
+       "type": "lora",
+       "weight": 0.7,
+       "modelVersionId": 200015
+      },
+      {
+       "type": "embedding",
+       "weight": 1,
+       "modelVersionId": 200009
+      },
+      {
+       "type": "embedding",
+       "weight": 1,
+       "modelVersionId": 200005
+      },
+      {
+       "type": "vae",
+       "weight": 1,
+       "modelVersionId": 200014
+      }
+     ],
+     "enhancedCompatibility": true
+    }
+   },
+   "modelVersionIds": [
+    200005,
+    200007,
+    200009,
+    200012,
+    200015,
+    200016
+   ]
+  }
+ ]
+}

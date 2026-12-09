@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Picasso
+GenericName=Image Generator
+Comment=Remake Civitai images, or make your own, on your GPU
+Exec=picasso
+Icon=picasso
+Terminal=false
+Categories=Graphics;2DGraphics;
+Keywords=stable diffusion;civitai;ai;image;generate;
+StartupWMClass=picasso

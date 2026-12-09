@@ -1,0 +1,49 @@
+{
+ "id": 200014,
+ "modelId": 300013,
+ "name": "v14.0",
+ "baseModel": "Illustrious",
+ "trainedWords": [],
+ "model": {
+  "name": "Amber Dune 26",
+  "type": "VAE"
+ },
+ "files": [
+  {
+   "name": "zephyr_willow_25.safetensors",
+   "sizeKB": 163459.958984375,
+   "type": "Model",
+   "primary": true,
+   "hashes": {
+    "SHA256": "8C7DD1FC48A25E78FAB8A2F34EC4DB84966D8DF62991ACEAC1CA2415BEBBDCDE"
+   },
+   "downloadUrl": "https://downloads.example/models/200014"
+  }
+ ],
+ "images": [
+  {
+   "url": "https://images.example/fixture/118.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "Size": "960x1280",
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "euler normal",
+    "cfgScale": 3
+   }
+  },
+  {
+   "url": "https://images.example/fixture/119.jpeg",
+   "type": "image",
+   "nsfwLevel": 1,
+   "meta": {
+    "steps": 20,
+    "prompt": "a quiet street",
+    "sampler": "Euler",
+    "cfgScale": 3,
+    "scheduler": "normal"
+   }
+  }
+ ]
+}

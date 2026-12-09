@@ -1,0 +1,47 @@
+{
+ "items": [
+  {
+   "id": 100009,
+   "url": "https://images.example/fixture/231.jpeg",
+   "width": 832,
+   "height": 1216,
+   "baseModel": "Flux.1 D",
+   "createdAt": "2026-12-06T14:01:15.093Z",
+   "meta": {
+    "id": 100009,
+    "meta": {
+     "seed": 3159607384,
+     "extra": {},
+     "steps": 41,
+     "width": 832,
+     "height": 1216,
+     "prompt": "a lighthouse on a rocky shore at dusk, soft light",
+     "sampler": "euler",
+     "cfgScale": 7,
+     "priority": "low",
+     "quantity": 1,
+     "workflow": "txt2img",
+     "ecosystem": "Flux1",
+     "resources": [],
+     "aspectRatio": {
+      "value": "2:3",
+      "width": 832,
+      "height": 1216
+     },
+     "Created Date": "2026-12-06T1400:18.0489106Z",
+     "outputFormat": "jpeg",
+     "civitaiResources": [
+      {
+       "type": "checkpoint",
+       "weight": 1,
+       "modelVersionId": 200022
+      }
+     ]
+    }
+   },
+   "modelVersionIds": [
+    200022
+   ]
+  }
+ ]
+}
