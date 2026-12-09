@@ -164,12 +164,34 @@ fn link_runtime() {
     let lib = match env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("macos") => {
             println!("cargo:rustc-link-lib=framework=Accelerate");
+            link_clang_builtins();
             "c++"
         }
         Ok("windows") => return,
         _ => "stdc++",
     };
     println!("cargo:rustc-link-lib=dylib={lib}");
+}
+
+/// Clang's builtins, which rustc leaves out (`-nodefaultlibs`): the Metal code's
+/// `@available` checks call `__isPlatformVersionAtLeast` from them.
+fn link_clang_builtins() {
+    let out = Command::new("xcrun")
+        .args(["clang", "-print-resource-dir"])
+        .output()
+        .expect("xcrun is needed (Xcode command line tools)");
+    assert!(
+        out.status.success(),
+        "xcrun clang -print-resource-dir failed"
+    );
+    let dir = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim()).join("lib/darwin");
+    assert!(
+        dir.join("libclang_rt.osx.a").exists(),
+        "libclang_rt.osx.a not in {}",
+        dir.display()
+    );
+    println!("cargo:rustc-link-search=native={}", dir.display());
+    println!("cargo:rustc-link-lib=static=clang_rt.osx");
 }
 
 fn generate_bindings(source: &Path) {

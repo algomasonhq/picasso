@@ -27,6 +27,8 @@ for tool in cargo cmake ninja python3 xcrun; do
     command -v $tool >/dev/null || { echo "$tool not found" >&2; exit 1; }
 done
 
+# The oldest macOS the app supports (Info.plist), for Rust and the C++ code alike.
+export MACOSX_DEPLOYMENT_TARGET=13.0
 target=target/dist-metal
 cargo build --release -p picasso --no-default-features --features metal --target-dir "$target"
 
