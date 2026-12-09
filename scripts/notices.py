@@ -59,13 +59,18 @@ def crates(backend):
                   key=lambda p: (p["name"], p["version"]))
 
 
+def read(path):
+    """A text file as UTF-8 whatever the platform's default encoding."""
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
 def license_texts(folder):
     files = sorted(f for f in folder.iterdir() if f.is_file() and LICENSE_FILE.match(f.name))
-    return [(f.name, f.read_text(errors="replace").strip()) for f in files]
+    return [(f.name, read(f).strip()) for f in files]
 
 
 def between(path, start, end=None):
-    text = path.read_text(errors="replace")
+    text = read(path)
     begin = text.index(start)
     stop = text.index(end, begin) if end else len(text)
     return text[begin:stop].strip()
@@ -75,19 +80,19 @@ def native():
     """The C/C++ code built into the binary."""
     third = SDCPP / "thirdparty"
     return [
-        ("stable-diffusion.cpp", (SDCPP / "LICENSE").read_text().strip()),
-        ("ggml", (SDCPP / "ggml/LICENSE").read_text().strip()),
-        ("darts-clone", (third / "LICENSE.darts_clone.txt").read_text().strip()),
-        ("Oniguruma", (third / "oniguruma/COPYING").read_text().strip()),
-        ("utf8proc", (third / "utf8proc/LICENSE.md").read_text().strip()),
-        ("CUTLASS", (third / "cutlass/LICENSE.txt").read_text().strip()),
+        ("stable-diffusion.cpp", read(SDCPP / "LICENSE").strip()),
+        ("ggml", read(SDCPP / "ggml/LICENSE").strip()),
+        ("darts-clone", read(third / "LICENSE.darts_clone.txt").strip()),
+        ("Oniguruma", read(third / "oniguruma/COPYING").strip()),
+        ("utf8proc", read(third / "utf8proc/LICENSE.md").strip()),
+        ("CUTLASS", read(third / "cutlass/LICENSE.txt").strip()),
         ("nlohmann/json", "MIT License\n\nCopyright (c) 2013-2022 Niels Lohmann\n\n" + MIT),
         ("kuba--/zip", between(third / "zip.c", "/*", "*/").strip("/* \n")),
         ("stb", between(third / "stb_image.h", "This software is available under 2 licenses",
                         "*/")),
         ("miniz", between(third / "miniz.h", "/* miniz.c", "*/")),
         ("OpenH264 (Cisco's build, downloaded the first time a video is saved as MP4)",
-         (ROOT / "crates/service/src/generate/openh264-binary-license.txt").read_text().strip()),
+         read(ROOT / "crates/service/src/generate/openh264-binary-license.txt").strip()),
     ]
 
 
@@ -99,7 +104,7 @@ def standard(p):
     if "MIT" in spdx:
         return f"MIT License\n\nCopyright (c) {authors}\n\n{MIT}"
     if "Apache-2.0" in spdx:
-        return (ROOT / "LICENSE").read_text().strip()
+        return read(ROOT / "LICENSE").strip()
     return f"Licensed under {spdx}; the package ships no license text."
 
 
@@ -118,7 +123,7 @@ def main():
         parts += ["=" * 78, name, "=" * 78, text, ""]
     for text, users in by_text.items():
         parts += ["=" * 78, *users, "=" * 78, text, ""]
-    out.write_text("\n".join(parts) + "\n")
+    out.write_text("\n".join(parts) + "\n", encoding="utf-8")
     print(f"{out}: {len(native())} native libraries, {len(packages)} crates")
 
 
