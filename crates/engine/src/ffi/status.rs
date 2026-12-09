@@ -30,7 +30,8 @@ fn status(code: sys::sd_status_t) -> Status {
         sys::SD_STATUS_GENERATION_FAILED => Status::GenerationFailed,
         sys::SD_STATUS_BUSY => Status::Busy,
         sys::SD_STATUS_CANCELLED => Status::Cancelled,
-        other => Status::Other(other),
+        // C enums are signed on MSVC and unsigned elsewhere; i64 holds both.
+        other => Status::Other(i64::from(other)),
     }
 }
 

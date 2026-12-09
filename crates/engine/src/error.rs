@@ -15,7 +15,7 @@ pub enum Status {
     GenerationFailed,
     Busy,
     Cancelled,
-    Other(u32),
+    Other(i64),
 }
 
 impl fmt::Display for Status {
