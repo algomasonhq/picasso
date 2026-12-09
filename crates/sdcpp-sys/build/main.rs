@@ -47,29 +47,36 @@ fn apply_patches(source: &Path) {
         .collect();
     patches.sort();
     for patch in patches {
-        let patch = patch.canonicalize().expect("cannot resolve patch path");
-        if git_apply(source, &patch, &["--reverse", "--check"]) {
+        // Not canonicalize: on Windows it gives `\\?\` paths, which git can't open.
+        let patch = std::path::absolute(&patch).expect("cannot resolve patch path");
+        if git_apply(source, &patch, &["--reverse", "--check"]).is_ok() {
             continue;
         }
-        assert!(
-            git_apply(source, &patch, &[]),
-            "cannot apply {}: the stable-diffusion.cpp submodule has other changes or moved to another commit",
-            patch.display()
-        );
+        if let Err(why) = git_apply(source, &patch, &[]) {
+            panic!(
+                "cannot apply {}: the stable-diffusion.cpp submodule has other changes or moved \
+                 to another commit\n{why}",
+                patch.display()
+            );
+        }
     }
 }
 
-fn git_apply(source: &Path, patch: &Path, flags: &[&str]) -> bool {
-    Command::new("git")
+/// `git apply`; its error output when it fails.
+fn git_apply(source: &Path, patch: &Path, flags: &[&str]) -> Result<(), String> {
+    let out = Command::new("git")
         .arg("-C")
         .arg(source)
         .arg("apply")
         .args(flags)
         .arg(patch)
         .output()
-        .expect("git is needed to patch stable-diffusion.cpp")
-        .status
-        .success()
+        .expect("git is needed to patch stable-diffusion.cpp");
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).into_owned())
+    }
 }
 
 fn build_library(source: &Path, backend: Option<&backend::Backend>) -> PathBuf {
