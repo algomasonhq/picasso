@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use picasso_downloader::part_path;
+use picasso_downloader::{part_path, saved_bytes};
 
 use super::PlannedFile;
 
@@ -38,7 +38,7 @@ pub fn check(files: &[PlannedFile]) -> Result<(), NoSpace> {
         let Some((disk, available)) = free_space(folder) else {
             continue;
         };
-        let started = std::fs::metadata(part_path(&file.job.dest)).map_or(0, |m| m.len());
+        let started = saved_bytes(&part_path(&file.job.dest));
         let entry = per_disk
             .entry(disk)
             .or_insert_with(|| (folder.to_path_buf(), 0, available));

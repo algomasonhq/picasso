@@ -9,13 +9,19 @@ use sha2::Digest;
 use tokio::fs::{self, OpenOptions};
 use tokio::io::AsyncWriteExt;
 
+use crate::chunks::state_path;
 use crate::error::DownloadError;
-use crate::fetch::{host, open};
+use crate::fetch::{open, probe, status_error};
 use crate::job::{Job, Progress};
 use crate::part::{hash_existing, part_path};
+use crate::segmented;
 
 /// How often progress is reported at most.
-const PROGRESS_EVERY: Duration = Duration::from_millis(250);
+pub(crate) const PROGRESS_EVERY: Duration = Duration::from_millis(250);
+/// Connections per file, when the server serves byte ranges.
+const CONNECTIONS: usize = 8;
+/// Size of the pieces those connections fetch.
+const PIECE_SIZE: u64 = 32 * 1024 * 1024;
 /// Tries in a row that add no bytes before a dropped connection is an error.
 const TRIES: u32 = 5;
 /// Wait before the first retry; doubles each time.
@@ -25,6 +31,8 @@ const FIRST_WAIT: Duration = Duration::from_secs(1);
 #[derive(Clone, Debug)]
 pub struct Downloader {
     http: reqwest::Client,
+    connections: usize,
+    piece_size: u64,
 }
 
 impl Downloader {
@@ -35,8 +43,25 @@ impl Downloader {
             .connect_timeout(Duration::from_secs(30))
             .read_timeout(Duration::from_secs(60))
             .redirect(reqwest::redirect::Policy::none())
+            // HTTP/2 would carry every piece over one connection, the very
+            // limit the pieces are there to get around.
+            .http1_only()
             .build()?;
-        Ok(Self { http })
+        Ok(Self {
+            http,
+            connections: CONNECTIONS,
+            piece_size: PIECE_SIZE,
+        })
+    }
+
+    /// Fetches each file over `connections` connections in pieces of
+    /// `piece_size` bytes (default 8 × 32 MiB). Files under two pieces
+    /// come over one connection.
+    #[must_use]
+    pub fn with_pieces(mut self, connections: usize, piece_size: u64) -> Self {
+        self.connections = connections.max(1);
+        self.piece_size = piece_size.max(1);
+        self
     }
 
     /// Downloads `job` to `job.dest`, resuming `<dest>.part` if present,
@@ -52,19 +77,22 @@ impl Downloader {
         let part = part_path(&job.dest);
         let mut may_restart = part.exists();
         let mut idle = 0;
+        let mut reached = 0;
         loop {
-            let before = length(&part).await;
-            match self.attempt(job, &mut on_progress).await {
+            let before = reached;
+            let result = self
+                .attempt(job, &mut |p: Progress| {
+                    reached = reached.max(p.done);
+                    on_progress(p);
+                })
+                .await;
+            match result {
                 Err(DownloadError::HashMismatch { .. }) if may_restart => {
                     tracing::info!(dest = %job.dest.display(), "resumed file was corrupt, starting over");
                     may_restart = false;
                 }
                 Err(e) if e.is_transient() => {
-                    idle = if length(&part).await > before {
-                        1
-                    } else {
-                        idle + 1
-                    };
+                    idle = if reached > before { 1 } else { idle + 1 };
                     if idle >= TRIES {
                         return Err(e);
                     }
@@ -88,8 +116,36 @@ impl Downloader {
                 .await
                 .map_err(DownloadError::io(dir))?;
         }
-        let (mut hasher, mut done) = resume_state(&part).await?;
+        let source = probe(&self.http, job).await?;
+        let hasher = match source.ranged_size {
+            Some(total) if total >= 2 * self.piece_size => {
+                let shape = (total, self.piece_size, self.connections);
+                segmented::fetch(&self.http, source, &part, shape, on_progress).await?;
+                hash_part(&part).await?.0
+            }
+            _ => self.stream(job, &part, on_progress).await?,
+        };
+        verify(&part, hasher, job.sha256.as_ref()).await?;
+        fs::rename(&part, &job.dest)
+            .await
+            .map_err(DownloadError::io(&job.dest))?;
+        Ok(job.dest.clone())
+    }
 
+    /// One connection, front to back, appending to (and hashing) any part
+    /// file already there.
+    async fn stream(
+        &self,
+        job: &Job,
+        part: &Path,
+        on_progress: &mut (impl FnMut(Progress) + Send),
+    ) -> Result<sha2::Sha256, DownloadError> {
+        if state_path(part).exists() {
+            // Pieces from a parallel try aren't front to back: start over.
+            let _ = fs::remove_file(state_path(part)).await;
+            let _ = fs::remove_file(part).await;
+        }
+        let (mut hasher, mut done) = hash_part(part).await?;
         let mut response = open(&self.http, job, done).await?;
         if done > 0 && response.status() == StatusCode::PARTIAL_CONTENT {
             tracing::info!(dest = %job.dest.display(), from = done, "resuming");
@@ -102,10 +158,7 @@ impl Downloader {
             }
         }
         if !response.status().is_success() {
-            return Err(DownloadError::Status {
-                status: response.status().as_u16(),
-                host: host(response.url()),
-            });
+            return Err(status_error(&response));
         }
 
         let total = response.content_length().map(|n| n + done);
@@ -114,15 +167,15 @@ impl Downloader {
             .write(true)
             .append(done > 0)
             .truncate(done == 0)
-            .open(&part)
+            .open(part)
             .await
-            .map_err(DownloadError::io(&part))?;
+            .map_err(DownloadError::io(part))?;
         let mut last = Instant::now();
         on_progress(Progress { done, total });
         while let Some(chunk) = response.chunk().await? {
             file.write_all(&chunk)
                 .await
-                .map_err(DownloadError::io(&part))?;
+                .map_err(DownloadError::io(part))?;
             hasher.update(&chunk);
             done += chunk.len() as u64;
             if last.elapsed() >= PROGRESS_EVERY {
@@ -130,25 +183,14 @@ impl Downloader {
                 on_progress(Progress { done, total });
             }
         }
-        file.flush().await.map_err(DownloadError::io(&part))?;
-        drop(file);
+        file.flush().await.map_err(DownloadError::io(part))?;
         on_progress(Progress { done, total });
-
-        verify(&part, hasher, job.sha256.as_ref()).await?;
-        fs::rename(&part, &job.dest)
-            .await
-            .map_err(DownloadError::io(&job.dest))?;
-        Ok(job.dest.clone())
+        Ok(hasher)
     }
 }
 
-/// Bytes in a part file; 0 when there is none.
-async fn length(part: &Path) -> u64 {
-    fs::metadata(part).await.map_or(0, |m| m.len())
-}
-
 /// Hash state and length of an existing part file (hashing GBs: off the async threads).
-async fn resume_state(part: &Path) -> Result<(sha2::Sha256, u64), DownloadError> {
+async fn hash_part(part: &Path) -> Result<(sha2::Sha256, u64), DownloadError> {
     let path = part.to_path_buf();
     tokio::task::spawn_blocking(move || {
         let mut hasher = sha2::Sha256::new();
@@ -178,6 +220,7 @@ async fn verify(
     fs::remove_file(part)
         .await
         .map_err(DownloadError::io(part))?;
+    let _ = fs::remove_file(state_path(part)).await;
     Err(DownloadError::HashMismatch {
         expected: expected.clone(),
         actual,

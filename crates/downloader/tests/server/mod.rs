@@ -1,7 +1,8 @@
 //! A tiny HTTP/1.1 server for download tests.
 //!
-//! - `/file` serves `body`, honouring `Range: bytes=N-` unless `ignore_range`;
-//!   the first response is cut after `cut_after` bytes if set.
+//! - `/file` serves `body`, honouring `Range: bytes=N-` and `bytes=N-M` unless
+//!   `ignore_range`; the first response longer than `cut_after` bytes is cut there.
+//! - `/expiring` is `/file` that refuses (403) its `expire_after`th request on.
 //! - anything else answers 403.
 //! - `/away` redirects to `/file` on another origin (`localhost` vs `127.0.0.1`).
 
@@ -22,6 +23,7 @@ pub struct Seen {
 pub struct Options {
     pub cut_after: Option<usize>,
     pub ignore_range: bool,
+    pub expire_after: Option<usize>,
 }
 
 pub struct Server {
@@ -103,46 +105,67 @@ async fn handle(mut stream: TcpStream, state: Arc<State>) {
         return;
     }
 
-    if path != "/file" {
+    let expired = path == "/expiring" && {
+        let n = state
+            .seen
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|s| s.path == path)
+            .count();
+        state.options.expire_after.is_some_and(|after| n > after)
+    };
+    if !matches!(path.as_str(), "/file" | "/expiring") || expired {
         let _ = stream
             .write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             .await;
         return;
     }
 
-    let start = range.filter(|_| !state.options.ignore_range).and_then(|r| {
-        r.strip_prefix("bytes=")?
-            .strip_suffix('-')?
-            .parse::<usize>()
-            .ok()
-    });
     let total = state.body.len();
-    let (status, from) = match start {
-        Some(s) => ("206 Partial Content", s),
-        None => ("200 OK", 0),
+    let asked = range
+        .clone()
+        .filter(|_| !state.options.ignore_range)
+        .and_then(|r| parse_range(&r, total));
+    let (status, (from, to)) = match asked {
+        Some(r) => ("206 Partial Content", r),
+        None => ("200 OK", (0, total - 1)),
     };
-    let slice = &state.body[from..];
+    let slice = &state.body[from..=to];
     let mut reply = format!(
         "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n",
         slice.len()
     );
-    if start.is_some() {
-        let _ = write!(
-            reply,
-            "Content-Range: bytes {from}-{}/{total}\r\n",
-            total - 1
-        );
+    if asked.is_some() {
+        let _ = write!(reply, "Content-Range: bytes {from}-{to}/{total}\r\n");
     }
     reply += "\r\n";
     let _ = stream.write_all(reply.as_bytes()).await;
 
+    // The downloader's one-byte probe is never cut.
+    let probe = range.as_deref() == Some("bytes=0-0");
     let cut = {
         let mut done = state.cut_done.lock().unwrap();
-        let cut = state.options.cut_after.filter(|_| !*done);
-        *done = true;
+        let cut = state
+            .options
+            .cut_after
+            .filter(|&n| !*done && slice.len() > n && !probe);
+        *done |= cut.is_some();
         cut
     };
     let send = cut.map_or(slice, |n| &slice[..n.min(slice.len())]);
     let _ = stream.write_all(send).await;
     let _ = stream.shutdown().await;
+}
+
+/// `bytes=N-` or `bytes=N-M` as first and last byte.
+fn parse_range(range: &str, total: usize) -> Option<(usize, usize)> {
+    let (from, to) = range.strip_prefix("bytes=")?.split_once('-')?;
+    let from = from.parse().ok()?;
+    let to = if to.is_empty() {
+        total - 1
+    } else {
+        to.parse::<usize>().ok()?.min(total - 1)
+    };
+    (from <= to).then_some((from, to))
 }

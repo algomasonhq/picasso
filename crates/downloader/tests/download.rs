@@ -66,9 +66,9 @@ async fn interrupted_download_resumes_with_range() {
     let path = downloader.download(&job, |_| {}).await.unwrap();
     assert_eq!(std::fs::read(path).unwrap(), body);
     let seen = server.seen();
-    assert_eq!(seen.len(), 2);
+    assert_eq!(seen.len(), 4, "probe, cut stream, probe, resumed stream");
     // The cut can reach the client before every sent byte is read.
-    let from: u64 = seen[1].range.as_deref().unwrap()["bytes=".len()..]
+    let from: u64 = seen[3].range.as_deref().unwrap()["bytes=".len()..]
         .trim_end_matches('-')
         .parse()
         .unwrap();
@@ -81,6 +81,7 @@ async fn restarts_when_server_ignores_range() {
     let options = Options {
         cut_after: Some(100_000),
         ignore_range: true,
+        ..Options::default()
     };
     let server = Server::start(body.clone(), options).await;
     let dir = tempfile::tempdir().unwrap();
@@ -122,11 +123,12 @@ async fn token_is_not_sent_to_redirect_target_on_another_host() {
         .unwrap();
 
     let seen = server.seen();
+    let probe = Some("bytes=0-0".to_owned());
     assert_eq!(
         seen[0],
         Seen {
             path: "/away".into(),
-            range: None,
+            range: probe.clone(),
             auth: true
         }
     );
@@ -134,10 +136,11 @@ async fn token_is_not_sent_to_redirect_target_on_another_host() {
         seen[1],
         Seen {
             path: "/file".into(),
-            range: None,
+            range: probe,
             auth: false
         }
     );
+    assert!(seen.iter().filter(|s| s.path == "/file").all(|s| !s.auth));
 }
 
 #[tokio::test]
@@ -173,5 +176,84 @@ async fn corrupt_resumed_part_restarts_from_scratch() {
 
     assert_eq!(std::fs::read(path).unwrap(), body);
     let ranges: Vec<_> = server.seen().into_iter().map(|s| s.range).collect();
-    assert_eq!(ranges, [Some("bytes=50000-".to_owned()), None]);
+    let probe = Some("bytes=0-0".to_owned());
+    assert_eq!(
+        ranges,
+        [probe.clone(), Some("bytes=50000-".to_owned()), probe, None]
+    );
+}
+
+/// 19 pieces of 64 000 bytes over 4 connections.
+fn parallel() -> Downloader {
+    Downloader::new().unwrap().with_pieces(4, 64_000)
+}
+
+fn piece_ranges(server: &Server) -> Vec<String> {
+    server
+        .seen()
+        .into_iter()
+        .filter_map(|s| s.range)
+        .filter(|r| r != "bytes=0-0")
+        .collect()
+}
+
+#[tokio::test]
+async fn fetches_in_pieces_when_the_server_serves_ranges() {
+    let body = body();
+    let server = Server::start(body.clone(), Options::default()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let job = job(server.url("/file"), &dir, Some(sha(&body)));
+    let mut last = None;
+
+    let path = parallel().download(&job, |p| last = Some(p)).await.unwrap();
+
+    assert_eq!(std::fs::read(&path).unwrap(), body);
+    assert_eq!(piece_ranges(&server).len(), 19);
+    assert!(piece_ranges(&server).contains(&"bytes=1152000-1199999".to_owned()));
+    assert_eq!(last.unwrap().done, body.len() as u64);
+    let leftovers = std::fs::read_dir(job.dest.parent().unwrap())
+        .unwrap()
+        .count();
+    assert_eq!(leftovers, 1, "no part or piece state left behind");
+}
+
+#[tokio::test]
+async fn a_cut_piece_is_fetched_again() {
+    let body = body();
+    let options = Options {
+        cut_after: Some(30_000),
+        ..Options::default()
+    };
+    let server = Server::start(body.clone(), options).await;
+    let dir = tempfile::tempdir().unwrap();
+    let job = job(server.url("/file"), &dir, Some(sha(&body)));
+
+    let path = parallel().download(&job, |_| {}).await.unwrap();
+
+    assert_eq!(std::fs::read(path).unwrap(), body);
+    assert_eq!(piece_ranges(&server).len(), 20, "19 pieces and one retry");
+}
+
+#[tokio::test]
+async fn pieces_already_written_are_not_fetched_again() {
+    let body = body();
+    let dir = tempfile::tempdir().unwrap();
+    // The link stops working after the probe and three pieces.
+    let options = Options {
+        expire_after: Some(4),
+        ..Options::default()
+    };
+    let first = Server::start(body.clone(), options).await;
+    let job_a = job(first.url("/expiring"), &dir, Some(sha(&body)));
+    let one = Downloader::new().unwrap().with_pieces(1, 64_000);
+    one.download(&job_a, |_| {}).await.unwrap_err();
+
+    let second = Server::start(body.clone(), Options::default()).await;
+    let job_b = job(second.url("/file"), &dir, Some(sha(&body)));
+    let path = one.download(&job_b, |_| {}).await.unwrap();
+
+    assert_eq!(std::fs::read(path).unwrap(), body);
+    let ranges = piece_ranges(&second);
+    assert_eq!(ranges.len(), 16);
+    assert_eq!(ranges[0], "bytes=192000-255999");
 }

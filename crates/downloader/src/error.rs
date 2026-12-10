@@ -25,6 +25,19 @@ pub enum DownloadError {
         /// Host that sent it.
         host: String,
     },
+    /// A piece's request was refused mid-download: the signed link expired.
+    /// Retrying follows the original link again for a fresh one.
+    #[error("the download link from {host} expired")]
+    Expired {
+        /// Host that refused.
+        host: String,
+    },
+    /// A piece ended before all its bytes arrived.
+    #[error("connection to {host} ended early")]
+    Short {
+        /// Host that sent too little.
+        host: String,
+    },
     /// Writing or reading the local file failed.
     #[error("{}: {source}", path.display())]
     Io {
@@ -56,6 +69,7 @@ impl DownloadError {
         match self {
             Self::Http(e) => !e.is_builder() && !e.is_redirect(),
             Self::Status { status, .. } => matches!(status, 408 | 429 | 500..=599),
+            Self::Expired { .. } | Self::Short { .. } => true,
             _ => false,
         }
     }
