@@ -35,7 +35,7 @@ pub fn write(path: &Path, clip: &Clip, h264: OpenH264API) -> Result<(), String> 
         bytes.clear();
         stream.write_vec(&mut bytes);
         if bytes.is_empty() {
-            continue;
+            return Err(format!("the encoder dropped frame {index}"));
         }
         #[allow(clippy::cast_precision_loss)]
         let pts = index as f64 / f64::from(fps);
@@ -54,9 +54,12 @@ fn encoder(h264: OpenH264API, width: u32, height: u32, fps: u32) -> Result<Encod
         clippy::cast_sign_loss,
         clippy::cast_precision_loss
     )]
+    // Rate control may otherwise drop frames on fast motion, which makes
+    // the clip shorter than the one rendered.
     let config = EncoderConfig::new()
         .bitrate(BitRate::from_bps(bits as u32))
-        .max_frame_rate(FrameRate::from_hz(fps as f32));
+        .max_frame_rate(FrameRate::from_hz(fps as f32))
+        .skip_frames(false);
     Encoder::with_api_config(h264, config).map_err(|e| e.to_string())
 }
 
@@ -102,5 +105,30 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(&bytes[4..8], b"ftyp");
         assert!(bytes.windows(4).any(|w| w == b"moov"));
+    }
+
+    /// Fast motion at a tight bitrate: every frame is still written.
+    #[test]
+    #[ignore = "needs Cisco's OpenH264 build"]
+    fn fast_motion_keeps_every_frame() {
+        let lib = std::env::var("PICASSO_TEST_OPENH264").unwrap();
+        let h264 = OpenH264API::from_blob_path(lib).unwrap();
+        let mut seed = 1u32;
+        let frames = (0..33)
+            .map(|_| Image {
+                width: 832,
+                height: 480,
+                channels: 3,
+                pixels: (0..832 * 480 * 3)
+                    .map(|_| {
+                        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                        (seed >> 24) as u8
+                    })
+                    .collect(),
+            })
+            .collect();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("noise.mp4");
+        write(&path, &Clip { frames, fps: 16 }, h264).unwrap();
     }
 }
