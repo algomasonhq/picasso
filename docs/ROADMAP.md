@@ -140,3 +140,24 @@ Release 1 = phases 10–11: the most-used families on GPUs under 24 GB VRAM. Lat
 ## Later (not committed)
 
 Civitai search in the model browser · variations (subseeds) · Windows / macOS builds.
+
+## Plan from 2026-12-11: MCP first, everything sd.cpp does
+
+Worked in order; each item is ticked with how it was verified. Later, not in this plan: ADetailer and the depth/pose map extractors.
+
+- [ ] 1. Inpaint/outpaint: pixels outside the mask stay byte-identical, seams blend, outpaint matches the edges; before/after slider in the viewer.
+  - Done so far: big pictures inpaint a render-sized window at full detail; the model repaints a band around the mask and the result fades across it. Verified on the GPU (SDXL): outside the band 0 pixels changed at 1024² and 2048²; outpaint keeps the first 960 of 1024 columns exact.
+- [ ] 2. Masks the MCP can make: box, ellipse, sides ("left half"), feather, invert.
+- [ ] 3. ControlNet: every ControlNet sd.cpp supports, all controllable over MCP; canny made in-app; depth/pose take a ready-made map.
+- [ ] 4. MCP jobs: long renders return a job id; status, wait, cancel, list.
+- [ ] 5. Model browser: search/filter Civitai + Hugging Face by type, family and base model; download from the GUI and MCP; check it fits the current model; gated-model and license messages.
+- [ ] 6. Recipes offer to download whatever is missing, in the GUI and MCP.
+- [ ] 7. VRAM fit: pick GGUF quantization and offload automatically from the card's memory.
+- [ ] 8. Families in waves, each with a capability row, a file catalog, a recipe and a real render test: Wan 2.2 14B (t2v/i2v/s2v), VACE, first/last-frame video, FLUX.2 dev, FLUX.3 Klein, Qwen Image 2.1, Qwen Edit 2509/2511, SD2/SD-Turbo/SDXL-Turbo, Flux Fill/Canny/Depth, LTX-2.x, HunyuanVideo 1.5, then the rest of sd.cpp's list.
+- [ ] 9. Viewer: mouse-wheel zoom around the cursor, click-and-drag panning, a full-screen photo viewer (arrow keys, zoom, fit/1:1) in the gallery and viewport.
+- [ ] 10. Video: ffmpeg as a separate optional tool, and video playback in the viewer.
+- [ ] 11. A per-family render test run against new sd.cpp versions.
+
+### Waiting on Rocky
+
+(nothing yet)
