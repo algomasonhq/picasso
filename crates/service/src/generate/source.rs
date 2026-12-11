@@ -5,14 +5,20 @@ use std::path::Path;
 
 use image::imageops::{FilterType, fast_blur, resize};
 use image::{GrayImage, Luma, RgbImage};
+use imageproc::distance_transform::euclidean_squared_distance_transform;
 use picasso_domain::{Extend, InputImage};
 use picasso_engine::{Image, InitImage};
+
+use super::crop::{self, Region};
 
 /// How far an outpaint reaches into the kept picture: the new margins fade
 /// into it across this many pixels, so no seam shows.
 const OVERLAP: u32 = 64;
-/// Softness of the edge where the result meets the kept picture.
-const FEATHER: f32 = 6.0;
+/// The band where an inpaint fades into the kept picture, as a share of the
+/// mask's longer side, and its limits in pixels.
+const SEAM_SHARE: f64 = 0.1;
+const SEAM_MIN: f64 = 8.0;
+const SEAM_MAX: f64 = 64.0;
 
 /// What the engine starts from, and how to finish its result.
 #[derive(Debug)]
@@ -20,6 +26,9 @@ pub struct Source {
     pub init: InitImage,
     /// `None` = keep the result as rendered (plain image to image).
     pub keep: Option<Keep>,
+    /// The render's size when it isn't the recipe's: a small inpaint renders
+    /// only its area, in that area's shape.
+    pub size: Option<(u32, u32)>,
 }
 
 /// The full-size picture and how much of the result goes where.
@@ -28,6 +37,8 @@ pub struct Keep {
     base: RgbImage,
     /// 255 = the result, 0 = the base picture.
     weight: GrayImage,
+    /// The part of `base` the result covers.
+    region: Region,
 }
 
 /// Loads a recipe's start picture for a `width`×`height` render.
@@ -49,9 +60,53 @@ pub fn load(input: &InputImage, width: u32, height: u32) -> Result<Source, Strin
             }
             (canvas, Some(masks))
         }
-        (None, painted) => (picture, painted.map(Masks::painted)),
+        (None, Some(painted)) => {
+            let masks = Masks::painted(painted);
+            if let Some(region) = crop::region(&masks.blend, (width, height)) {
+                return Ok(masked_area(
+                    picture,
+                    masks,
+                    input.strength,
+                    region,
+                    (width, height),
+                ));
+            }
+            (picture, Some(masks))
+        }
+        (None, None) => (picture, None),
     };
     Ok(from_parts(base, masks, input.strength, width, height))
+}
+
+/// A small inpaint: only `region` (mask plus context) is rendered, at
+/// `render`'s area in the region's shape, then laid back onto the picture.
+fn masked_area(
+    picture: RgbImage,
+    masks: Masks,
+    strength: f64,
+    region: Region,
+    render: (u32, u32),
+) -> Source {
+    let (w, h) = crop::render_size(region, render);
+    let cut = |img: &GrayImage| {
+        image::imageops::crop_imm(img, region.x, region.y, region.width, region.height).to_image()
+    };
+    let part = image::imageops::crop_imm(&picture, region.x, region.y, region.width, region.height)
+        .to_image();
+    let repaint = resize(&cut(&masks.repaint), w, h, FilterType::Triangle);
+    Source {
+        init: InitImage {
+            image: to_engine_rgb(resize(&part, w, h, FilterType::Lanczos3)),
+            mask: Some(to_engine_gray(repaint)),
+            strength,
+        },
+        keep: Some(Keep {
+            base: picture,
+            weight: masks.blend,
+            region,
+        }),
+        size: Some((w, h)),
+    }
 }
 
 /// Largest side of a reference picture handed to an edit model: bigger ones
@@ -84,13 +139,35 @@ struct Masks {
 }
 
 impl Masks {
-    /// A painted mask, its edge feathered.
+    /// A painted mask. The model repaints a band around it too, and the
+    /// result fades across that band from all new (at the painted edge) to
+    /// the kept picture, so the seam is drawn by the model, not cut.
     fn painted(mask: GrayImage) -> Self {
-        let blend = soften(&mask);
-        Self {
-            repaint: mask,
-            blend,
-        }
+        let Some(longest) = crop::longest_side(&mask) else {
+            return Self {
+                blend: mask.clone(),
+                repaint: mask,
+            };
+        };
+        let band = (f64::from(longest) * SEAM_SHARE).clamp(SEAM_MIN, SEAM_MAX);
+        let distance = euclidean_squared_distance_transform(&mask);
+        let fade = |x: u32, y: u32| {
+            let d = distance.get_pixel(x, y).0[0].sqrt() / band;
+            // Smoothstep from 1 at the painted edge to 0 at the band's end.
+            let t = (1.0 - d).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        let (w, h) = mask.dimensions();
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // 0..=255
+        let blend = GrayImage::from_fn(w, h, |x, y| Luma([(fade(x, y) * 255.0).round() as u8]));
+        let repaint = GrayImage::from_fn(w, h, |x, y| {
+            Luma([if distance.get_pixel(x, y).0[0].sqrt() <= band {
+                255
+            } else {
+                0
+            }])
+        });
+        Self { repaint, blend }
     }
 
     fn union(self, other: &Self) -> Self {
@@ -145,35 +222,46 @@ fn from_parts(
                 strength,
             },
             keep: None,
+            size: None,
         };
     };
     let small = resize(&masks.repaint, width, height, FilterType::Triangle);
-    let weight = masks.blend;
+    let region = Region::whole(base.width(), base.height());
     Source {
         init: InitImage {
             image: init,
             mask: Some(to_engine_gray(small)),
             strength,
         },
-        keep: Some(Keep { base, weight }),
+        keep: Some(Keep {
+            base,
+            weight: masks.blend,
+            region,
+        }),
+        size: None,
     }
 }
 
 impl Keep {
     /// The result at full size, untouched pixels taken from the picture.
     pub fn finish(&self, result: &Image) -> Image {
-        let (w, h) = self.base.dimensions();
+        let Region {
+            x: rx,
+            y: ry,
+            width,
+            height,
+        } = self.region;
         let Some(rendered) = from_engine_rgb(result) else {
             return result.clone();
         };
-        let rendered = resize(&rendered, w, h, FilterType::Lanczos3);
+        let rendered = resize(&rendered, width, height, FilterType::Lanczos3);
         let mut out = self.base.clone();
-        for ((px, new), a) in out
-            .pixels_mut()
-            .zip(rendered.pixels())
-            .zip(self.weight.pixels())
-        {
-            let a = u16::from(a.0[0]);
+        for (x, y, new) in rendered.enumerate_pixels() {
+            let a = u16::from(self.weight.get_pixel(rx + x, ry + y).0[0]);
+            if a == 0 {
+                continue;
+            }
+            let px = out.get_pixel_mut(rx + x, ry + y);
             for (c, n) in px.0.iter_mut().zip(new.0) {
                 let mixed = (u16::from(*c) * (255 - a) + u16::from(n) * a + 127) / 255;
                 *c = u8::try_from(mixed).unwrap_or(u8::MAX);
@@ -238,14 +326,6 @@ fn extended(picture: &RgbImage, e: Extend) -> (RgbImage, Masks) {
 fn margin_blur(e: Extend) -> f32 {
     let widest = e.left.max(e.right).max(e.top).max(e.bottom);
     (widest as f32 / 4.0).clamp(4.0, 64.0)
-}
-
-/// Feathers a hard mask so the result fades into the kept picture.
-fn soften(mask: &GrayImage) -> GrayImage {
-    let blurred = fast_blur(mask, FEATHER);
-    GrayImage::from_fn(mask.width(), mask.height(), |x, y| {
-        Luma([mask.get_pixel(x, y).0[0].max(blurred.get_pixel(x, y).0[0])])
-    })
 }
 
 fn read(path: &Path) -> Result<image::DynamicImage, String> {

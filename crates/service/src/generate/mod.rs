@@ -1,5 +1,6 @@
 //! Recipe → PNG on the GPU.
 
+mod crop;
 pub(crate) mod gif;
 mod gpu;
 pub mod h264;

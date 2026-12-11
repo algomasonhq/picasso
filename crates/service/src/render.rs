@@ -189,6 +189,9 @@ impl Service {
             prepared.request.init = Some(init);
             return Ok(None);
         }
+        if let Some((w, h)) = loaded.size {
+            (prepared.request.width, prepared.request.height) = (w, h);
+        }
         prepared.request.init = Some(init);
         Ok(loaded.keep)
     }
