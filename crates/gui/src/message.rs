@@ -100,6 +100,7 @@ pub enum Message {
     DownloadMissing,
     Download(DownloadEvent),
     Downloaded(Result<DownloadReport, String>),
+    CancelDownloads,
 
     // Rendering
     Generate,

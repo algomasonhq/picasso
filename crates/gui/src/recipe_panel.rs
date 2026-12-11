@@ -545,7 +545,13 @@ impl App {
                 widgets::bytes(done),
                 widgets::bytes(total)
             );
-            return Some(widgets::banner(style::WARN, text(line)));
+            let content = row![
+                text(line).width(Length::Fill),
+                widgets::action(text("Cancel"), Some(Message::CancelDownloads)),
+            ]
+            .spacing(10)
+            .align_y(iced::Center);
+            return Some(widgets::banner(style::WARN, content));
         }
         let unresolvable: Vec<&str> = self
             .missing()

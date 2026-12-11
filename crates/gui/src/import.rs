@@ -150,7 +150,9 @@ impl App {
             return Task::none();
         }
         self.downloads = Some(Downloads::new());
-        jobs::download(self.service.clone(), recipe)
+        let (job, handle) = jobs::download(self.service.clone(), recipe).abortable();
+        self.download_job = Some(handle);
+        job
     }
 
     pub fn download_event(&mut self, event: DownloadEvent) {
@@ -199,6 +201,9 @@ impl App {
                 } else {
                     format!("Not downloaded: {}", problems.join("; "))
                 }
+            }
+            Err(e) if e == "cancelled" => {
+                "Downloads stopped. They pick up where they left off next time.".to_owned()
             }
             Err(e) => format!("Download failed: {e}"),
         };

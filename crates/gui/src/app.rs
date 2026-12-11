@@ -90,6 +90,10 @@ pub struct App {
     pub live: Option<iced::widget::image::Handle>,
     pub render_started: Option<std::time::Instant>,
     pub downloads: Option<Downloads>,
+    /// Stops the running render or upscale; what it reports when stopped.
+    pub render_job: Option<(iced::task::Handle, fn() -> Message)>,
+    /// Stops the running downloads.
+    pub download_job: Option<iced::task::Handle>,
     /// File names by download id.
     pub download_names: HashMap<usize, String>,
     pub importing: bool,
@@ -153,6 +157,8 @@ impl App {
             live: None,
             render_started: None,
             downloads: None,
+            render_job: None,
+            download_job: None,
             download_names: HashMap::new(),
             importing: false,
             loaded: None,
@@ -263,10 +269,8 @@ impl App {
                 Task::none()
             }
             Message::Generated(result) => self.generated(result),
-            Message::Cancel => {
-                self.service.cancel_generation();
-                Task::none()
-            }
+            Message::Cancel => self.cancel_render(),
+            Message::CancelDownloads => self.cancel_downloads(),
             Message::ShowShot(i) => self.show_shot(i),
 
             Message::OpenSettings => self.open_settings(),
@@ -531,7 +535,44 @@ impl App {
         };
         self.results = Results::start(count);
         self.begin_render();
-        jobs::generate(self.service.clone(), recipe, count)
+        let job = jobs::generate(self.service.clone(), recipe, count);
+        self.cancellable_render(job, || Message::Generated(Err("cancelled".to_owned())))
+    }
+
+    /// Runs a render or upscale that Cancel can stop.
+    pub fn cancellable_render(
+        &mut self,
+        job: Task<Message>,
+        stopped: fn() -> Message,
+    ) -> Task<Message> {
+        let (job, handle) = job.abortable();
+        self.render_job = Some((handle, stopped));
+        job
+    }
+
+    /// Stops the render at once: dropping it cancels the image, even one
+    /// whose model is still loading, and the rest of a batch.
+    fn cancel_render(&mut self) -> Task<Message> {
+        let Some((handle, stopped)) = self.render_job.take() else {
+            return Task::none();
+        };
+        handle.abort();
+        if self.rendering.is_none() && self.render_started.is_none() {
+            return Task::none(); // it had already finished
+        }
+        self.update(stopped())
+    }
+
+    /// Stops the downloads; the files resume where they left off next time.
+    fn cancel_downloads(&mut self) -> Task<Message> {
+        let Some(handle) = self.download_job.take() else {
+            return Task::none();
+        };
+        handle.abort();
+        if self.downloads.is_none() {
+            return Task::none();
+        }
+        self.downloaded(Err("cancelled".to_owned()))
     }
 
     /// Marks a render or upscale as running in the shown tab.

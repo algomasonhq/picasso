@@ -301,7 +301,10 @@ impl App {
             method: self.upscale.method,
         };
         self.begin_render();
-        jobs::upscale(self.service.clone(), job)
+        let job = jobs::upscale(self.service.clone(), job);
+        self.cancellable_render(job, || {
+            Message::Tool(crate::message::Tool::Upscaled(Err("cancelled".to_owned())))
+        })
     }
 
     fn upscaled(&mut self, result: Result<(PathBuf, Vec<String>), String>) -> Task<Message> {
@@ -330,6 +333,7 @@ impl App {
                 };
                 Task::batch([saved, said])
             }
+            Err(e) if e == "cancelled" => self.say("Cancelled"),
             Err(e) => self.say(format!("Upscaling failed: {e}")),
         }
     }
