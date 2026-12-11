@@ -93,6 +93,16 @@ pub enum Command {
         /// Recipe file.
         recipe: PathBuf,
     },
+    /// Render a small test with one model of each family on disk, to catch a
+    /// family an sd.cpp update broke. Fails when any family does.
+    Check {
+        /// Only this family (repeatable), e.g. `sdxl` (see `picasso models`).
+        #[arg(long)]
+        family: Vec<String>,
+        /// Steps per test, at most.
+        #[arg(long, default_value_t = 8)]
+        steps: u32,
+    },
     /// List local models (names, families and trigger words from Civitai).
     Models {
         /// Only this kind: checkpoint, lora, embedding or vae.

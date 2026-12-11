@@ -13,3 +13,5 @@ picasso-service = { path = "../service" }
 clap.workspace = true
 anyhow.workspace = true
 futures-util.workspace = true
+image.workspace = true
+tempfile.workspace = true

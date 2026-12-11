@@ -2,6 +2,7 @@
 
 What the pinned stable-diffusion.cpp (`da1c031`, 2026-12-07) supports, and what Picasso exposes.
 Source: `crates/sdcpp-sys/stable-diffusion.cpp/docs/models/README.md`. Phases refer to `ROADMAP.md`.
+After bumping the pin, run `picasso check` (one test render per family on disk) and look at the pictures.
 
 | Area | sd.cpp | Picasso today | Planned |
 |---|---|---|---|

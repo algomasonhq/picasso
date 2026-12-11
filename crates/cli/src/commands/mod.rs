@@ -1,5 +1,6 @@
 //! One module per subcommand.
 
+pub mod check;
 pub mod download;
 pub mod generate;
 pub mod import;

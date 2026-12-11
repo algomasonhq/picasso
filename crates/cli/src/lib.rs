@@ -45,6 +45,7 @@ pub async fn run(command: Command, service: &Service) -> anyhow::Result<()> {
             compatible_with,
         } => commands::models::run(service, kind, compatible_with.as_deref()).await,
         Command::Scan => commands::scan::run(service).await,
+        Command::Check { family, steps } => commands::check::run(service, &family, steps).await,
         // Settings live in the config file, and the MCP server is its own
         // front end; the app runs both.
         Command::Settings { .. } | Command::Mcp { .. } => {

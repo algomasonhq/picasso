@@ -26,11 +26,12 @@ pub use edit::{Changed, RecipeChanges, SeedChoice};
 pub use error::ServiceError;
 pub use generate::h264::CREDIT as H264_CREDIT;
 pub use generate::playback::Playback;
-pub use generate::sound::ffmpeg;
+pub use generate::sound::{ffmpeg, write_wav};
 pub use generate::{
     GenerateProgress, GenerateReport, Gpu, HistoryItem, device_uses, image_recipe, release_gpus,
 };
 pub use picasso_domain as domain;
+pub use picasso_engine::Audio;
 pub use picasso_engine::{BACKEND, Builtin, GpuInfo, Image, Param, builtins, gpus};
 pub use picasso_library::{Availability, ModelFolders, RefreshStats};
 pub use render::video_path;
