@@ -66,6 +66,7 @@ impl ModelFilter {
 pub fn list(entries: &[IndexEntry], cache: &InfoCache, filter: ModelFilter) -> Vec<ModelInfo> {
     let mut models: Vec<ModelInfo> = entries
         .iter()
+        .filter(|e| !is_second_expert(e))
         .map(|e| describe(e, cache))
         .filter(|m| filter.accepts(m))
         .collect();
@@ -77,6 +78,19 @@ pub fn list(entries: &[IndexEntry], cache: &InfoCache, filter: ModelFilter) -> V
         ))
     });
     models
+}
+
+/// A high-noise expert: it comes with its family, never on its own.
+fn is_second_expert(e: &IndexEntry) -> bool {
+    if e.kind != ResourceKind::Checkpoint {
+        return false;
+    }
+    let name = e.stem().to_lowercase().replace(['_', '-', ' '], "");
+    name.contains("highnoise")
+        || picasso_domain::ExtraFile::ALL
+            .iter()
+            .filter(|x| x.spec().part == picasso_domain::Part::HighNoise)
+            .any(|x| x.spec().accepted().any(|sha| sha == e.sha256))
 }
 
 /// The family of a checkpoint Civitai doesn't know, from its tensors.

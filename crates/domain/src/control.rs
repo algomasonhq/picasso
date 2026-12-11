@@ -106,6 +106,10 @@ pub enum ControlSet {
     ZImageTurbo,
     /// Z-Image (base): the same, for the base model.
     ZImage,
+    /// FLUX.1 Canny: the model itself follows outlines; no extra file.
+    FluxCanny,
+    /// FLUX.1 Depth: the model itself follows a depth map.
+    FluxDepth,
 }
 
 impl ControlSet {
@@ -128,10 +132,22 @@ impl ControlSet {
             (Self::Sdxl, _) => F::ControlSdxlUnion,
             (Self::ZImageTurbo, K::Tile) => F::ControlZImageTurboTile,
             (Self::ZImage, K::Tile) => F::ControlZImageTile,
-            (Self::ZImageTurbo | Self::ZImage, K::Normal | K::Segment) => return None,
+            (Self::ZImageTurbo | Self::ZImage, K::Normal | K::Segment)
+            | (Self::FluxCanny | Self::FluxDepth, _) => return None,
             (Self::ZImageTurbo, _) => F::ControlZImageTurbo,
             (Self::ZImage, _) => F::ControlZImage,
         })
+    }
+
+    /// Whether the family can follow `kind`: with a ControlNet file, or by
+    /// itself.
+    #[must_use]
+    pub const fn follows(self, kind: ControlKind) -> bool {
+        match self {
+            Self::FluxCanny => matches!(kind, ControlKind::Outlines),
+            Self::FluxDepth => matches!(kind, ControlKind::Depth),
+            _ => self.file(kind).is_some(),
+        }
     }
 
     /// sd.cpp's type for `kind` with this family's ControlNet: Z-Image's
@@ -140,7 +156,7 @@ impl ControlSet {
     pub const fn engine_type(self, kind: ControlKind) -> &'static str {
         match self {
             Self::ZImageTurbo | Self::ZImage => "none",
-            Self::Sd15 | Self::Sdxl => kind.engine_type(),
+            Self::Sd15 | Self::Sdxl | Self::FluxCanny | Self::FluxDepth => kind.engine_type(),
         }
     }
 
@@ -149,7 +165,7 @@ impl ControlSet {
         ControlKind::ALL
             .iter()
             .copied()
-            .filter(move |k| self.file(*k).is_some())
+            .filter(move |k| self.follows(*k))
     }
 }
 

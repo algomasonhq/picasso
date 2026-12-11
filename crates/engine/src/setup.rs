@@ -115,6 +115,7 @@ const fn option_key(part: Part) -> Option<&'static str> {
         Part::Llm => Some("llm_path"),
         Part::Tokenizer => Some("tokenizer"),
         Part::ClipVision => Some("clip_vision_path"),
+        Part::HighNoise => Some("high_noise_diffusion_model_path"),
         Part::ControlNet => Some("control_net_path"),
         Part::PreviewDecoder => Some("taesd_path"),
         Part::Vae | Part::Upscaler | Part::IpAdapter | Part::PhotoMaker => None,

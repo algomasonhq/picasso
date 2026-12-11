@@ -110,6 +110,17 @@ fn masked_area(
 /// only cost memory (the models work at about one megapixel).
 const REFERENCE_SIDE: u32 = 2048;
 
+/// A clip's end picture, at the clip's size (the start picture is too).
+pub fn frame(path: &Path, width: u32, height: u32) -> Result<Image, String> {
+    let picture = read(path)?.to_rgb8();
+    Ok(to_engine_rgb(resize(
+        &picture,
+        width,
+        height,
+        FilterType::Lanczos3,
+    )))
+}
+
 /// An edit model's pictures: the start picture, then the extra references.
 pub fn references(input: &InputImage) -> Result<Vec<Image>, String> {
     std::iter::once(&input.path)

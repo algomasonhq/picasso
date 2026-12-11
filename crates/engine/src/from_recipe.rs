@@ -40,9 +40,20 @@ pub fn image_request(
         init: None,
         references: Vec::new(),
         video: recipe.video,
+        end_frame: None,
         control: None,
+        flow_shift: family_default(recipe, |d| d.flow_shift),
     };
     (request, notes)
+}
+
+/// A setting the recipe doesn't carry, from its family's defaults.
+fn family_default<T>(
+    recipe: &Recipe,
+    pick: impl Fn(picasso_domain::Defaults) -> Option<T>,
+) -> Option<T> {
+    let family = recipe.checkpoint.as_ref().and_then(|c| c.family)?;
+    pick(family.capabilities().defaults)
 }
 
 /// Families without CFG (Flux) must run at 1.0: sd.cpp's default is 7, which

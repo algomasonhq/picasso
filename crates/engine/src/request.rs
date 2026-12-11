@@ -36,6 +36,10 @@ pub struct ImageRequest {
     pub video: Option<Video>,
     /// ControlNet: a guide picture to follow.
     pub control: Option<ControlHint>,
+    /// Video: the frame the clip ends on (RGB, at the request's size).
+    pub end_frame: Option<Image>,
+    /// Flow models: the sigma shift; `None` = the model's default.
+    pub flow_shift: Option<f64>,
 }
 
 /// A ControlNet guide: the map (RGB, at the request's size), how closely to
@@ -118,6 +122,9 @@ impl ImageRequest {
         if let Some(cfg) = self.cfg {
             o.set_float("sample.guidance.txt_cfg", cfg)?;
         }
+        if let Some(shift) = self.flow_shift {
+            o.set_float("sample.flow_shift", shift)?;
+        }
         if let Some(g) = self.guidance {
             o.set_float("sample.guidance.distilled_guidance", g)?;
         }
@@ -154,6 +161,9 @@ impl ImageRequest {
         if self.vae_pixels() > TILED_VAE_PIXELS {
             o.set_bool("vae_tiling.enabled", true)?;
         }
+        if let Some(end) = self.end_frame.as_ref().filter(|_| self.video.is_some()) {
+            o.set_image("end_image", end)?;
+        }
         if let Some(init) = &self.init {
             o.set_image("init_image", &init.image)?;
             o.set_float("strength", init.strength)?;
@@ -189,6 +199,8 @@ mod tests {
             references: Vec::new(),
             video: None,
             control: None,
+            end_frame: None,
+            flow_shift: None,
         };
         assert!(r.vae_pixels() < TILED_VAE_PIXELS);
         r.hires = Some(HiresPass {

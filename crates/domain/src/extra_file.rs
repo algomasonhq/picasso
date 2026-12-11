@@ -30,6 +30,12 @@ pub enum ExtraFile {
     Qwen3_4b,
     /// Qwen3 8B text encoder (FLUX.2 Klein 9B).
     Qwen3_8b,
+    /// Mistral Small 3.2 24B text encoder (FLUX.2 dev).
+    MistralSmall24b,
+    /// Qwen3-VL 8B text encoder (Qwen Image 2.1).
+    Qwen3Vl8b,
+    /// Qwen Image 2.1 VAE (not the earlier Qwen Image one).
+    QwenImage21Vae,
     /// Qwen2.5-VL 7B text encoder (Qwen Image).
     Qwen25Vl7b,
     /// Ministral 3 3B text encoder (ERNIE Image).
@@ -46,6 +52,12 @@ pub enum ExtraFile {
     Wan21Vae,
     /// CLIP vision H (Wan 2.1 picture to video).
     ClipVisionH,
+    /// Wan 2.2 T2V A14B high-noise expert (the checkpoint is the low-noise one).
+    Wan22T2vHighNoise,
+    /// Wan 2.2 I2V A14B high-noise expert.
+    Wan22I2vHighNoise,
+    /// Wan 2.2 VACE-Fun A14B high-noise expert.
+    Wan22VaceHighNoise,
     /// MiniMax H3 Image VAE.
     MiniMaxH3Vae,
     /// MiniMax H3 Qwen3-VL 32B text encoder.
@@ -108,6 +120,8 @@ pub enum Part {
     Tokenizer,
     /// Image encoder that reads a start picture (Wan 2.1 I2V).
     ClipVision,
+    /// Second diffusion model for the first, noisiest steps (Wan 2.2 A14B).
+    HighNoise,
     /// ControlNet: guides the picture by another one's outlines.
     ControlNet,
     /// IP-Adapter: borrows another picture's look (run as a DGL script).
@@ -423,6 +437,72 @@ const QWEN3_8B: ExtraSpec = ExtraSpec {
     bundle_prefixes: LLM_PREFIXES,
 };
 
+const MISTRAL_SMALL_24B: ExtraSpec = ExtraSpec {
+    label: "Mistral Small 3.2 24B text encoder",
+    kind: ResourceKind::TextEncoder,
+    part: Part::Llm,
+    download: HfFile::new(
+        "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+        "Mistral-Small-3.2-24B-Instruct-2506-Q8_0.gguf",
+        "b2a40e5ef4eab8837d0462c303e8147ec754e2963e41916b551107d2b0ca6527",
+        25_054_793_248,
+    ),
+    lighter: &[
+        HfFile::new(
+            "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+            "Mistral-Small-3.2-24B-Instruct-2506-Q6_K.gguf",
+            "e92f341791f7da41021d9ae7fac00a1c02aa007a09cb2ecabea748f73a206217",
+            19_345_952_288,
+        ),
+        HfFile::new(
+            "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+            "Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+            "a3cc56310807ed0d145eaf9f018ccda9ae7ad8edb41ec870aa2454b0d4700b3c",
+            14_333_922_848,
+        ),
+    ],
+    also_accepted: &[
+        // Q5_K_M
+        "423446013d1d9a63eb09d84f9d4fe0a1a81b57b6530260afd07a070b4e74845a",
+    ],
+    bundle_prefixes: LLM_PREFIXES,
+};
+
+const QWEN3_VL_8B: ExtraSpec = ExtraSpec {
+    label: "Qwen3-VL 8B text encoder",
+    kind: ResourceKind::TextEncoder,
+    part: Part::Llm,
+    download: HfFile::new(
+        "Comfy-Org/Qwen-Image-2.1",
+        "text_encoders/qwen3vl_8b_bf16.safetensors",
+        "68bdc82bc1b66851162ae656225e7e2068166b603db19bd5d5a3b90eb12669a9",
+        17_534_334_616,
+    ),
+    lighter: &[HfFile::new(
+        "Comfy-Org/Qwen-Image-2.1",
+        "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+        "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f",
+        9_350_798_360,
+    )],
+    also_accepted: &[],
+    bundle_prefixes: LLM_PREFIXES,
+};
+
+const QWEN_IMAGE_21_VAE: ExtraSpec = ExtraSpec {
+    label: "Qwen Image 2.1 VAE",
+    kind: ResourceKind::Vae,
+    part: Part::Vae,
+    download: HfFile::new(
+        "Comfy-Org/Qwen-Image-2.1",
+        "vae/qwen_image_2.1_vae_bf16.safetensors",
+        "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+        675_509_688,
+    ),
+    lighter: &[],
+    also_accepted: &[],
+    bundle_prefixes: VAE_PREFIXES,
+};
+
 const QWEN3_4B: ExtraSpec = ExtraSpec {
     label: "Qwen3 4B text encoder",
     kind: ResourceKind::TextEncoder,
@@ -529,6 +609,100 @@ const WAN21_VAE: ExtraSpec = ExtraSpec {
     lighter: &[],
     also_accepted: &[],
     bundle_prefixes: VAE_PREFIXES,
+};
+
+const WAN22_T2V_HIGH_NOISE: ExtraSpec = ExtraSpec {
+    label: "Wan 2.2 T2V high-noise expert",
+    kind: ResourceKind::Checkpoint,
+    part: Part::HighNoise,
+    download: HfFile::new(
+        "QuantStack/Wan2.2-T2V-A14B-GGUF",
+        "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q8_0.gguf",
+        "e15fecd4ce8f7effe1c4d9ab2c51d37b071bf3dd8b7f1b73e9fc27ac28f6820a",
+        15_404_970_496,
+    ),
+    lighter: &[
+        HfFile::new(
+            "QuantStack/Wan2.2-T2V-A14B-GGUF",
+            "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q6_K.gguf",
+            "504340d1d4eb9c754a824861234cedb5519155c125aa8dbb4c170716d899cd3b",
+            12_002_013_696,
+        ),
+        HfFile::new(
+            "QuantStack/Wan2.2-T2V-A14B-GGUF",
+            "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf",
+            "e0c490c6e316fd91ff52034e4ca66b825717e33ff11624585c0ccfcb5d410c59",
+            9_650_090_496,
+        ),
+        HfFile::new(
+            "QuantStack/Wan2.2-T2V-A14B-GGUF",
+            "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q3_K_M.gguf",
+            "0a1166c9429630be04d5a9351abae7972acd18cee34ea52c130986ff1ab827b6",
+            7_174_468_096,
+        ),
+    ],
+    also_accepted: &[
+        // Q5_K_M
+        "fe704eb3541b09edb9cb675d58443bebccbabba0c9f5353305a6e01d9d9a2478",
+    ],
+    bundle_prefixes: &[],
+};
+
+const WAN22_I2V_HIGH_NOISE: ExtraSpec = ExtraSpec {
+    label: "Wan 2.2 I2V high-noise expert",
+    kind: ResourceKind::Checkpoint,
+    part: Part::HighNoise,
+    download: HfFile::new(
+        "QuantStack/Wan2.2-I2V-A14B-GGUF",
+        "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q8_0.gguf",
+        "619a66032c28e1b27882dfccc0bf93e51edb1491e8d4e4c6f291726abe4de8aa",
+        15_406_608_896,
+    ),
+    lighter: &[
+        HfFile::new(
+            "QuantStack/Wan2.2-I2V-A14B-GGUF",
+            "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q6_K.gguf",
+            "33ab8d99b5be745d2c939055f541d09108befe3467802fdbbf22ba8e4e62383c",
+            12_003_652_096,
+        ),
+        HfFile::new(
+            "QuantStack/Wan2.2-I2V-A14B-GGUF",
+            "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf",
+            "836250abfaa3411694e2c9cf3a0cc18265329d5156d81aa116d5366b0f8f02e7",
+            9_651_728_896,
+        ),
+        HfFile::new(
+            "QuantStack/Wan2.2-I2V-A14B-GGUF",
+            "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q3_K_M.gguf",
+            "ac3a72d74330e030fe2ded047b0ef9afc21dd90afc4f300c7aa79e1b0f9dd940",
+            7_176_106_496,
+        ),
+    ],
+    also_accepted: &[
+        // Q5_K_M
+        "163e9e5ae7ff83a4598d55242c767384be8909749dc07240d388a24838e8bac6",
+    ],
+    bundle_prefixes: &[],
+};
+
+const WAN22_VACE_HIGH_NOISE: ExtraSpec = ExtraSpec {
+    label: "Wan 2.2 VACE-Fun high-noise expert",
+    kind: ResourceKind::Checkpoint,
+    part: Part::HighNoise,
+    download: HfFile::new(
+        "QuantStack/Wan2.2-VACE-Fun-A14B-GGUF",
+        "HighNoise/Wan2.2-VACE-Fun-A14B-high-noise-Q8_0.gguf",
+        "89b43d99ff72434c6cb7ad7df0053396d879f9c407c43f896b1e80b42a384eea",
+        18_663_274_400,
+    ),
+    lighter: &[HfFile::new(
+        "QuantStack/Wan2.2-VACE-Fun-A14B-GGUF",
+        "HighNoise/Wan2.2-VACE-Fun-A14B-high-noise-Q4_K_M.gguf",
+        "46584a1be3a01d50cfdb7b4e326d01f9a4ef9ddeb2a85b6df8bcd5f5f874916c",
+        11_639_453_600,
+    )],
+    also_accepted: &[],
+    bundle_prefixes: &[],
 };
 
 const CLIP_VISION_H: ExtraSpec = ExtraSpec {
@@ -950,6 +1124,9 @@ impl ExtraFile {
         Self::Qwen35Tokenizer,
         Self::Qwen3_4b,
         Self::Qwen3_8b,
+        Self::MistralSmall24b,
+        Self::Qwen3Vl8b,
+        Self::QwenImage21Vae,
         Self::Qwen25Vl7b,
         Self::Ministral3b,
         Self::Ovis25,
@@ -958,6 +1135,9 @@ impl ExtraFile {
         Self::Wan22Vae,
         Self::Wan21Vae,
         Self::ClipVisionH,
+        Self::Wan22T2vHighNoise,
+        Self::Wan22I2vHighNoise,
+        Self::Wan22VaceHighNoise,
         Self::MiniMaxH3Vae,
         Self::MiniMaxH3Encoder,
         Self::EsrganPhoto,
@@ -1004,6 +1184,9 @@ impl ExtraFile {
             Self::Qwen35Tokenizer => &QWEN35_TOKENIZER,
             Self::Qwen3_4b => &QWEN3_4B,
             Self::Qwen3_8b => &QWEN3_8B,
+            Self::MistralSmall24b => &MISTRAL_SMALL_24B,
+            Self::Qwen3Vl8b => &QWEN3_VL_8B,
+            Self::QwenImage21Vae => &QWEN_IMAGE_21_VAE,
             Self::Qwen25Vl7b => &QWEN25_VL_7B,
             Self::Ministral3b => &MINISTRAL_3B,
             Self::Ovis25 => &OVIS_25,
@@ -1012,6 +1195,9 @@ impl ExtraFile {
             Self::Wan22Vae => &WAN22_VAE,
             Self::Wan21Vae => &WAN21_VAE,
             Self::ClipVisionH => &CLIP_VISION_H,
+            Self::Wan22T2vHighNoise => &WAN22_T2V_HIGH_NOISE,
+            Self::Wan22I2vHighNoise => &WAN22_I2V_HIGH_NOISE,
+            Self::Wan22VaceHighNoise => &WAN22_VACE_HIGH_NOISE,
             Self::MiniMaxH3Vae => &MINIMAX_H3_VAE,
             Self::MiniMaxH3Encoder => &MINIMAX_H3_ENCODER,
             Self::EsrganPhoto => &ESRGAN_PHOTO,

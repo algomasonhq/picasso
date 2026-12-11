@@ -187,10 +187,16 @@ impl Service {
             init.strength = 1.0;
             init.mask = None;
             prepared.request.init = Some(init);
+            end_frame(recipe, prepared).await?;
             return Ok(None);
         }
         if let Some((w, h)) = loaded.size {
             (prepared.request.width, prepared.request.height) = (w, h);
+        }
+        let family = recipe.checkpoint.as_ref().and_then(|c| c.family);
+        if family == Some(ModelFamily::FluxFill) && init.mask.is_some() {
+            // Fill models draw the masked area from scratch.
+            init.strength = 1.0;
         }
         prepared.request.init = Some(init);
         Ok(loaded.keep)
@@ -268,6 +274,28 @@ impl Service {
     }
 }
 
+/// Loads the picture a clip ends on, when the recipe has one and the model
+/// can end on a picture; otherwise says why it's left out.
+async fn end_frame(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), ServiceError> {
+    let Some(end) = recipe.input.as_ref().and_then(|i| i.end.clone()) else {
+        return Ok(());
+    };
+    let family = recipe.checkpoint.as_ref().and_then(|c| c.family);
+    if !family.is_some_and(ModelFamily::ends_on_picture) {
+        let what = family.map_or("this model", ModelFamily::label);
+        prepared.notes.push(format!(
+            "{what} can't end a clip on a picture; end_image left out"
+        ));
+        return Ok(());
+    }
+    let (w, h) = (recipe.sampling.width, recipe.sampling.height);
+    let frame = tokio::task::spawn_blocking(move || source::frame(&end, w, h))
+        .await?
+        .map_err(|e| ServiceError::Io(format!("end picture: {e}")))?;
+    prepared.request.end_frame = Some(frame);
+    Ok(())
+}
+
 /// Loads the guide picture the ControlNet follows, when the recipe asks and
 /// the family has a ControlNet for it; otherwise says why it's left out.
 async fn follow_control(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), ServiceError> {
@@ -276,7 +304,7 @@ async fn follow_control(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), 
     };
     let family = recipe.checkpoint.as_ref().and_then(|c| c.family);
     let set = family.and_then(|f| f.capabilities().control);
-    let Some(set) = set.filter(|s| s.file(control.kind).is_some()) else {
+    let Some(set) = set.filter(|s| s.follows(control.kind)) else {
         let kinds = set.map_or_else(String::new, |s| {
             let names: Vec<_> = s.kinds().map(ControlKind::as_str).collect();
             format!(" (it follows {})", names.join(", "))

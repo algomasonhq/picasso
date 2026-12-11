@@ -1,7 +1,5 @@
 //! Finding and downloading models from Civitai and Hugging Face.
 
-use std::time::Duration;
-
 use futures_util::FutureExt;
 use picasso_service::domain::{ModelFamily, ResourceKind};
 use picasso_service::{
@@ -212,7 +210,7 @@ impl PicassoMcp {
             Err(e) => return reply(Err(e)),
         };
         let progress = Reporter::start(&meta, peer);
-        let wait = args.wait_seconds.map_or(jobs::WAIT, Duration::from_secs);
+        let wait = jobs::wait_for(args.wait_seconds);
         let service = self.service.clone();
         let id = self.jobs.start("download_model", progress, move |p| {
             async move {

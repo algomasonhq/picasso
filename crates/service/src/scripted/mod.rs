@@ -255,6 +255,8 @@ mod test_support {
             references: Vec::new(),
             video: None,
             control: None,
+            end_frame: None,
+            flow_shift: None,
         }
     }
 

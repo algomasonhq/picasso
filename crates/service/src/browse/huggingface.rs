@@ -269,8 +269,30 @@ fn family_of(repo: &str) -> Option<ModelFamily> {
             F::Sd35Turbo
         } else if has("stable-diffusion-3.5") {
             F::Sd35
+        } else if has("flux.1-fill") {
+            F::FluxFill
+        } else if has("flux.1-canny") {
+            F::FluxCanny
+        } else if has("flux.1-depth") {
+            F::FluxDepth
+        } else if has("sdxl-turbo") {
+            F::SdxlTurbo
+        } else if has("sd-turbo") {
+            F::SdTurbo
+        } else if has("stable-diffusion-2") {
+            F::Sd2
         } else if has("flux.1-kontext") || has("flux-kontext") {
             F::FluxKontext
+        } else if has("qwen-image-2.1") && has("turbo") {
+            F::QwenImage21Turbo
+        } else if has("qwen-image-2.1") {
+            F::QwenImage21
+        } else if has("flux.2-dev") || has("flux2-dev") {
+            F::Flux2Dev
+        } else if has("klein-base-9b") {
+            F::Flux2KleinBase9b
+        } else if has("klein-base") {
+            F::Flux2KleinBase4b
         } else if has("flux.2-klein-9b") {
             F::Flux2Klein9b
         } else if has("flux.2-klein") {
@@ -287,6 +309,16 @@ fn family_of(repo: &str) -> Option<ModelFamily> {
             F::QwenImage
         } else if has("wan2.2-ti2v-5b") {
             F::Wan22Ti2v5b
+        } else if has("vace") && has("wan2.2") {
+            F::Wan22VaceFun14b
+        } else if has("vace") {
+            F::Wan21Vace
+        } else if has("flf2v") {
+            F::Wan21Flf2v
+        } else if has("wan2.2-t2v-a14b") {
+            F::Wan22T2v14b
+        } else if has("wan2.2-i2v-a14b") {
+            F::Wan22I2v14b
         } else if has("chroma") {
             F::Chroma
         } else {

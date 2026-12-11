@@ -205,7 +205,7 @@ impl PicassoMcp {
         ct: CancellationToken,
     ) -> ToolResult {
         let progress = Reporter::start(&meta, peer);
-        let wait = args.wait_seconds.map_or(jobs::WAIT, Duration::from_secs);
+        let wait = jobs::wait_for(args.wait_seconds);
         let me = self.clone();
         let id = self.jobs.start("generate", progress, move |p| {
             async move { crate::generate::run(&me, args, &p).await }.boxed()
@@ -224,7 +224,7 @@ impl PicassoMcp {
         ct: CancellationToken,
     ) -> ToolResult {
         let progress = Reporter::start(&meta, peer);
-        let wait = args.wait_seconds.map_or(jobs::WAIT, Duration::from_secs);
+        let wait = jobs::wait_for(args.wait_seconds);
         let me = self.clone();
         let id = self.jobs.start("upscale", progress, move |p| {
             async move { crate::generate::upscale(&me, args, &p).await }.boxed()
@@ -240,7 +240,7 @@ impl PicassoMcp {
         Parameters(args): Parameters<WaitJobArgs>,
         ct: CancellationToken,
     ) -> ToolResult {
-        let wait = args.seconds.map_or(jobs::WAIT, Duration::from_secs);
+        let wait = jobs::wait_for(args.seconds);
         tokio::select! {
             answer = self.waited(&args.job, wait) => answer,
             () = ct.cancelled() => reply(Err(anyhow::anyhow!("stopped waiting; the job goes on"))),

@@ -156,6 +156,9 @@ pub struct GenerateArgs {
     /// to, after `start_image`; image ids or file paths.
     #[serde(default)]
     pub references: Vec<String>,
+    /// Video, first-and-last-frame models (Wan 2.2 I2V 14B): the picture the
+    /// clip ends on, with `start_image` as the one it starts on.
+    pub end_image: Option<String>,
     /// ControlNet: follow this picture's layout (image id or file path).
     /// SD 1.5, SDXL and Z-Image models; `get_capabilities` lists the types
     /// each follows.
@@ -253,8 +256,12 @@ impl GenerateArgs {
 
     fn input(&self, image_path: &impl Fn(&str) -> PathBuf) -> anyhow::Result<Option<InputImage>> {
         let Some(start) = &self.start_image else {
-            if self.mask.is_some() || !self.mask_shapes.is_empty() || self.extend.is_some() {
-                anyhow::bail!("mask, mask_shapes and extend need a start_image");
+            if self.mask.is_some()
+                || !self.mask_shapes.is_empty()
+                || self.extend.is_some()
+                || self.end_image.is_some()
+            {
+                anyhow::bail!("mask, mask_shapes, extend and end_image need a start_image");
             }
             return Ok(None);
         };
@@ -279,6 +286,7 @@ impl GenerateArgs {
             shapes,
             invert: self.mask_invert,
             feather: self.mask_feather,
+            end: self.end_image.as_deref().map(image_path),
         }))
     }
 }
@@ -410,7 +418,7 @@ pub struct JobArgs {
 pub struct WaitJobArgs {
     /// The job id `generate` or `upscale` returned.
     pub job: String,
-    /// Seconds to wait at most (default 240).
+    /// Seconds to wait at most (default and limit 240).
     pub seconds: Option<u64>,
 }
 

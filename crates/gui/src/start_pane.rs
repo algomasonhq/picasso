@@ -149,7 +149,7 @@ impl App {
         if family.is_none_or(|f| f.capabilities().video.is_none()) {
             return Some("Pick a video model (Wan)");
         }
-        let needs_picture = family == Some(picasso_service::domain::ModelFamily::Wan21I2v);
+        let needs_picture = family.is_some_and(picasso_service::domain::ModelFamily::needs_start);
         (needs_picture && self.start.is_none())
             .then_some("This model needs a picture to start from")
     }
@@ -224,7 +224,7 @@ impl App {
             && start.keep_outlines
             && family
                 .and_then(|f| f.capabilities().control)
-                .is_some_and(|c| c.file(ControlKind::Outlines).is_some());
+                .is_some_and(|c| c.follows(ControlKind::Outlines));
         recipe.control = outlines.then(|| Control {
             image: start.path.clone(),
             kind: ControlKind::Outlines,
@@ -318,7 +318,7 @@ impl App {
         }
         let outlines = caps
             .control
-            .is_some_and(|c| c.file(ControlKind::Outlines).is_some());
+            .is_some_and(|c| c.follows(ControlKind::Outlines));
         if outlines && use_as == UseAs::Start {
             col = col.push(
                 checkbox(start.keep_outlines)

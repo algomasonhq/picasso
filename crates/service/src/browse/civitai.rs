@@ -202,6 +202,9 @@ const fn base_models(family: ModelFamily) -> &'static [&'static str] {
         F::FluxKontext => &["Flux.1 Kontext"],
         F::Flux2Klein4b => &["Flux.2 Klein 4B"],
         F::Flux2Klein9b => &["Flux.2 Klein 9B"],
+        F::Flux2Dev => &["Flux.2 D"],
+        F::Sd2 => &["SD 2.0", "SD 2.1", "SD 2.1 768"],
+        F::QwenImage21 | F::QwenImage21Turbo => &["Qwen 2"],
         F::ZImageTurbo => &["ZImageTurbo"],
         F::ZImage => &["ZImageBase"],
         F::QwenImage | F::QwenImageEdit => &["Qwen"],
@@ -210,6 +213,8 @@ const fn base_models(family: ModelFamily) -> &'static [&'static str] {
         F::Anima => &["Anima"],
         F::MossImage => &["MOSS Image"],
         F::Wan22Ti2v5b => &["Wan Video 2.2 TI2V-5B"],
+        F::Wan22T2v14b => &["Wan Video 2.2 T2V-A14B"],
+        F::Wan22I2v14b => &["Wan Video 2.2 I2V-A14B"],
         F::Wan21 => &["Wan Video 14B t2v", "Wan Video 1.3B t2v"],
         F::Wan21I2v => &["Wan Video 14B i2v 480p", "Wan Video 14B i2v 720p"],
         _ => &[],
@@ -226,10 +231,10 @@ mod tests {
             for label in base_models(*family) {
                 assert_eq!(
                     ModelFamily::from_civitai_base_model(label).map(|f| f.by_name("")),
-                    Some(*family).map(|f| if f == ModelFamily::QwenImageEdit {
-                        ModelFamily::QwenImage
-                    } else {
-                        f
+                    Some(match *family {
+                        ModelFamily::QwenImageEdit => ModelFamily::QwenImage,
+                        ModelFamily::QwenImage21Turbo => ModelFamily::QwenImage21,
+                        f => f,
                     }),
                     "{label}"
                 );

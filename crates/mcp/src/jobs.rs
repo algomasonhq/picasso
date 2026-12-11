@@ -18,6 +18,12 @@ const KEPT: usize = 50;
 /// How long a call waits for its job by default before returning its id.
 pub const WAIT: Duration = Duration::from_secs(240);
 
+/// How long one call may wait: `seconds`, at most [`WAIT`]. HTTP sessions
+/// drop a call that stays silent for about five minutes.
+pub fn wait_for(seconds: Option<u64>) -> Duration {
+    seconds.map_or(WAIT, |s| Duration::from_secs(s).min(WAIT))
+}
+
 /// Where a job is.
 #[derive(Clone, Debug)]
 pub enum State {

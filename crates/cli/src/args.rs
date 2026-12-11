@@ -267,6 +267,7 @@ impl Overrides {
             shapes: self.mask_shape.clone(),
             invert: self.mask_invert,
             feather: self.mask_feather,
+            end: None,
         })
     }
 }

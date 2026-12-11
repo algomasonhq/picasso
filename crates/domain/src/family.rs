@@ -55,6 +55,38 @@ string_enum! {
         Wan21 => "wan2.1",
         /// Wan 2.1 picture to video (14B, 480p and 720p).
         Wan21I2v => "wan2.1_i2v",
+        /// Wan 2.2 T2V A14B: text to video with a high-noise and a low-noise expert.
+        Wan22T2v14b => "wan2.2_t2v_14b",
+        /// Wan 2.2 I2V A14B: picture to video with two experts.
+        Wan22I2v14b => "wan2.2_i2v_14b",
+        /// Wan 2.1 VACE (1.3B, 14B): text to video, or a clip of a reference picture.
+        Wan21Vace => "wan2.1_vace",
+        /// Wan 2.2 VACE-Fun A14B: VACE with two experts.
+        Wan22VaceFun14b => "wan2.2_vace_fun_14b",
+        /// Wan 2.1 FLF2V 14B: a clip from a first and a last picture.
+        Wan21Flf2v => "wan2.1_flf2v",
+        /// FLUX.2 dev: 32B, draws and edits from reference pictures.
+        Flux2Dev => "flux2_dev",
+        /// FLUX.2 Klein Base 4B: undistilled, with CFG and more steps.
+        Flux2KleinBase4b => "flux2_klein_base_4b",
+        /// FLUX.2 Klein Base 9B.
+        Flux2KleinBase9b => "flux2_klein_base_9b",
+        /// Qwen Image 2.1: draws and edits from reference pictures.
+        QwenImage21 => "qwen_image_2.1",
+        /// Qwen Image 2.1 Turbo: eight steps.
+        QwenImage21Turbo => "qwen_image_2.1_turbo",
+        /// Stable Diffusion 2.x (512 and 768).
+        Sd2 => "sd2",
+        /// SD-Turbo: SD 2.1 in one to four steps.
+        SdTurbo => "sd_turbo",
+        /// SDXL-Turbo: SDXL in one to four steps, at 512.
+        SdxlTurbo => "sdxl_turbo",
+        /// FLUX.1 Fill: inpaints and outpaints.
+        FluxFill => "flux_fill",
+        /// FLUX.1 Canny: follows another picture's outlines.
+        FluxCanny => "flux_canny",
+        /// FLUX.1 Depth: follows a depth map.
+        FluxDepth => "flux_depth",
     }
 }
 
@@ -65,12 +97,16 @@ impl ModelFamily {
         let b = base_model.trim();
         if b.starts_with("SD 1") {
             Some(Self::Sd1)
+        } else if b.starts_with("SD 2") {
+            Some(Self::Sd2)
         } else if b.starts_with("SDXL") || matches!(b, "Pony" | "Illustrious" | "NoobAI") {
             Some(Self::Sdxl)
         } else if b.starts_with("Flux.2 Klein 4B") {
             Some(Self::Flux2Klein4b)
         } else if b.starts_with("Flux.2 Klein 9B") {
             Some(Self::Flux2Klein9b)
+        } else if b == "Flux.2 D" {
+            Some(Self::Flux2Dev)
         } else if b.starts_with("Flux.1 Kontext") {
             Some(Self::FluxKontext)
         } else if b.starts_with("Flux.1") {
@@ -83,6 +119,10 @@ impl ModelFamily {
             Some(Self::MossImage)
         } else if b == "Wan Video 2.2 TI2V-5B" {
             Some(Self::Wan22Ti2v5b)
+        } else if b == "Wan Video 2.2 T2V-A14B" {
+            Some(Self::Wan22T2v14b)
+        } else if b == "Wan Video 2.2 I2V-A14B" {
+            Some(Self::Wan22I2v14b)
         } else if b.starts_with("Wan Video") && b.ends_with("t2v") {
             Some(Self::Wan21)
         } else if b.starts_with("Wan Video 14B i2v") {
@@ -91,6 +131,8 @@ impl ModelFamily {
             Some(Self::ZImageTurbo)
         } else if b == "ZImageBase" {
             Some(Self::ZImage)
+        } else if b == "Qwen 2" {
+            Some(Self::QwenImage21)
         } else if b == "Qwen" {
             Some(Self::QwenImage)
         } else if b == "Chroma" {
@@ -113,10 +155,26 @@ impl ModelFamily {
         let turbo = name.contains("turbo");
         Some(match architecture {
             "SD 1.x" | "SD 1.x Inpaint" => Self::Sd1,
+            "SDXL" if is_sdxl_turbo(&name) => Self::SdxlTurbo,
             "SDXL" | "SDXL Inpaint" | "SDXL (SSD1B)" | "SDXL (Vega)" => Self::Sdxl,
+            "SD 2.x" if name.contains("turbo") => Self::SdTurbo,
+            "SD 2.x" | "SD 2.x Inpaint" => Self::Sd2,
+            "Flux Fill" => Self::FluxFill,
+            "Flux Control" if name.contains("depth") => Self::FluxDepth,
+            "Flux Control" => Self::FluxCanny,
+            "Flux.2" => Self::Flux2Dev,
+            "Flux.2 klein" if name.contains("base") && name.contains("9b") => {
+                Self::Flux2KleinBase9b
+            }
+            "Flux.2 klein" if name.contains("base") => Self::Flux2KleinBase4b,
             "Flux.2 klein" if name.contains("9b") => Self::Flux2Klein9b,
             "Flux.2 klein" => Self::Flux2Klein4b,
             "Wan 2.2 TI2V" => Self::Wan22Ti2v5b,
+            "Wan 2.2 I2V" => Self::Wan22I2v14b,
+            "Wan 2.x" if name.contains("vace") && is_wan22(&name) => Self::Wan22VaceFun14b,
+            "Wan 2.x" if name.contains("vace") => Self::Wan21Vace,
+            "Wan 2.x" if name.contains("flf2v") => Self::Wan21Flf2v,
+            "Wan 2.x" if is_wan22(&name) => Self::Wan22T2v14b,
             "Wan 2.x" if name.contains("i2v") => Self::Wan21I2v,
             "Wan 2.x" => Self::Wan21,
             "Flux" => Self::Flux.by_name(&name),
@@ -124,6 +182,8 @@ impl ModelFamily {
             "Anima" => Self::Anima,
             "MOSS-Image" => Self::MossImage,
             "Qwen Image" => Self::QwenImage.by_name(&name),
+            "Qwen Image 2.1" if turbo => Self::QwenImage21Turbo,
+            "Qwen Image 2.1" => Self::QwenImage21,
             "Chroma" => Self::Chroma,
             "Chroma Radiance" => Self::ChromaRadiance,
             "Ernie Image" if turbo => Self::ErnieImageTurbo,
@@ -150,6 +210,7 @@ impl ModelFamily {
         let name = name.to_lowercase();
         match self {
             Self::QwenImage if name.contains("edit") => Self::QwenImageEdit,
+            Self::QwenImage21 if name.contains("turbo") => Self::QwenImage21Turbo,
             Self::Flux if name.contains("kontext") => Self::FluxKontext,
             other => other,
         }
@@ -184,8 +245,39 @@ impl ModelFamily {
             Self::Wan22Ti2v5b => "Wan 2.2 5B",
             Self::Wan21 => "Wan 2.1",
             Self::Wan21I2v => "Wan 2.1 I2V",
+            Self::Wan22T2v14b => "Wan 2.2 T2V 14B",
+            Self::Wan22I2v14b => "Wan 2.2 I2V 14B",
+            Self::Wan21Vace => "Wan 2.1 VACE",
+            Self::Wan22VaceFun14b => "Wan 2.2 VACE-Fun 14B",
+            Self::Wan21Flf2v => "Wan 2.1 FLF2V",
+            Self::Flux2Dev => "FLUX.2 dev",
+            Self::Flux2KleinBase4b => "FLUX.2 Klein Base 4B",
+            Self::Flux2KleinBase9b => "FLUX.2 Klein Base 9B",
+            Self::QwenImage21 => "Qwen Image 2.1",
+            Self::QwenImage21Turbo => "Qwen Image 2.1 Turbo",
+            Self::Sd2 => "SD 2",
+            Self::SdTurbo => "SD-Turbo",
+            Self::SdxlTurbo => "SDXL-Turbo",
+            Self::FluxFill => "FLUX.1 Fill",
+            Self::FluxCanny => "FLUX.1 Canny",
+            Self::FluxDepth => "FLUX.1 Depth",
         }
     }
+}
+
+/// Stability's own SDXL-Turbo (not the many SDXL models that call
+/// themselves turbo but run at SDXL's sizes).
+fn is_sdxl_turbo(lower_name: &str) -> bool {
+    ["sdxl-turbo", "sdxl_turbo", "sd_xl_turbo"]
+        .iter()
+        .any(|w| lower_name.contains(w))
+}
+
+/// A Wan 2.2 file by its name ("wan2.2", "Wan2_2", "wan22").
+fn is_wan22(lower_name: &str) -> bool {
+    ["wan2.2", "wan2_2", "wan22", "wan_2.2", "wan-2.2"]
+        .iter()
+        .any(|w| lower_name.contains(w))
 }
 
 #[cfg(test)]
@@ -222,6 +314,42 @@ mod tests {
         assert_eq!(f("Wan 2.x", "wan2.1_i2v_480p"), Some(ModelFamily::Wan21I2v));
         assert_eq!(f("Wan 2.2 TI2V", "x"), Some(ModelFamily::Wan22Ti2v5b));
         assert_eq!(
+            f("Wan 2.x", "Wan2.2-T2V-A14B-LowNoise-Q8_0"),
+            Some(ModelFamily::Wan22T2v14b)
+        );
+        assert_eq!(f("Wan 2.2 I2V", "x"), Some(ModelFamily::Wan22I2v14b));
+        assert_eq!(
+            f("SDXL", "sd_xl_turbo_1.0_fp16"),
+            Some(ModelFamily::SdxlTurbo)
+        );
+        assert_eq!(f("SDXL", "dreamshaperXL_turbo"), Some(ModelFamily::Sdxl));
+        assert_eq!(f("SD 2.x", "sd_turbo"), Some(ModelFamily::SdTurbo));
+        assert_eq!(f("SD 2.x", "v2-1_768-ema-pruned"), Some(ModelFamily::Sd2));
+        assert_eq!(
+            f("Flux Control", "flux1-depth-dev"),
+            Some(ModelFamily::FluxDepth)
+        );
+        assert_eq!(
+            f("Flux Control", "flux1-canny-dev"),
+            Some(ModelFamily::FluxCanny)
+        );
+        assert_eq!(
+            f("Flux Fill", "flux1-fill-dev"),
+            Some(ModelFamily::FluxFill)
+        );
+        assert_eq!(
+            f("Wan 2.x", "wan2.1-vace-1.3b-q8_0"),
+            Some(ModelFamily::Wan21Vace)
+        );
+        assert_eq!(
+            f("Wan 2.x", "Wan2.2-VACE-Fun-A14B-low-noise-Q8_0"),
+            Some(ModelFamily::Wan22VaceFun14b)
+        );
+        assert_eq!(
+            f("Wan 2.x", "wan2.1-flf2v-14b-720p-Q8_0"),
+            Some(ModelFamily::Wan21Flf2v)
+        );
+        assert_eq!(
             f("Flux.2 klein", "flux-2-klein-9b"),
             Some(ModelFamily::Flux2Klein9b)
         );
@@ -232,6 +360,7 @@ mod tests {
     fn maps_civitai_base_models() {
         let cases = [
             ("SD 1.5", Some(ModelFamily::Sd1)),
+            ("SD 2.1 768", Some(ModelFamily::Sd2)),
             ("SDXL 1.0", Some(ModelFamily::Sdxl)),
             ("Illustrious", Some(ModelFamily::Sdxl)),
             ("Pony", Some(ModelFamily::Sdxl)),
@@ -248,12 +377,15 @@ mod tests {
             ("Wan Video 2.2 TI2V-5B", Some(ModelFamily::Wan22Ti2v5b)),
             ("Flux.2 Klein 9B", Some(ModelFamily::Flux2Klein9b)),
             ("Flux.2 Klein 4B", Some(ModelFamily::Flux2Klein4b)),
+            ("Flux.2 D", Some(ModelFamily::Flux2Dev)),
             ("Wan Video 1.3B t2v", Some(ModelFamily::Wan21)),
             ("Wan Video 14B t2v", Some(ModelFamily::Wan21)),
             ("Wan Video 14B i2v 480p", Some(ModelFamily::Wan21I2v)),
-            ("Wan Video 2.2 T2V-A14B", None),
+            ("Wan Video 2.2 T2V-A14B", Some(ModelFamily::Wan22T2v14b)),
+            ("Wan Video 2.2 I2V-A14B", Some(ModelFamily::Wan22I2v14b)),
             ("ZImageBase", Some(ModelFamily::ZImage)),
             ("Qwen", Some(ModelFamily::QwenImage)),
+            ("Qwen 2", Some(ModelFamily::QwenImage21)),
             ("Chroma", Some(ModelFamily::Chroma)),
             ("SD 3.5 Large", Some(ModelFamily::Sd35)),
             ("SD 3.5 Medium", Some(ModelFamily::Sd35)),

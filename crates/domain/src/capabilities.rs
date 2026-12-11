@@ -55,6 +55,8 @@ pub struct Defaults {
     pub guidance: Option<f64>,
     /// Noise generator the family's usual tools use.
     pub rng: Rng,
+    /// Flow models: the sigma shift; `None` = the model's default.
+    pub flow_shift: Option<f64>,
 }
 
 /// The fields and files a family supports.
@@ -124,6 +126,7 @@ const SD1: Capabilities = Capabilities {
         cfg: Some(7.0),
         guidance: None,
         rng: Rng::Cuda,
+        flow_shift: None,
     },
 };
 
@@ -151,6 +154,54 @@ const SDXL: Capabilities = Capabilities {
         ..SD1.defaults
     },
     ..SD1
+};
+
+/// SD 2.x: SD 1's shape, trained at 512 and 768.
+const SD2: Capabilities = Capabilities {
+    control: None,
+    look: None,
+    native_sizes: &[
+        size(768, 768),
+        size(512, 512),
+        size(576, 768),
+        size(768, 576),
+    ],
+    defaults: Defaults {
+        steps: 20,
+        sampler: Sampler::Euler,
+        scheduler: None,
+        cfg: Some(7.5),
+        ..SD1.defaults
+    },
+    ..SD1
+};
+
+/// SD-Turbo: one step, no CFG, 512.
+const SD_TURBO: Capabilities = Capabilities {
+    native_sizes: &[size(512, 512)],
+    defaults: Defaults {
+        steps: 1,
+        scheduler: Some(Scheduler::Discrete),
+        cfg: Some(1.0),
+        ..SD2.defaults
+    },
+    ..SD2
+};
+
+/// SDXL-Turbo: one step, no CFG, 512.
+const SDXL_TURBO: Capabilities = Capabilities {
+    native_sizes: &[size(512, 512)],
+    control: None,
+    look: None,
+    person: None,
+    defaults: Defaults {
+        steps: 1,
+        sampler: Sampler::Euler,
+        scheduler: None,
+        cfg: Some(1.0),
+        ..SDXL.defaults
+    },
+    ..SDXL
 };
 
 const FLUX: Capabilities = Capabilities {
@@ -183,7 +234,32 @@ const FLUX: Capabilities = Capabilities {
         cfg: None,
         guidance: Some(3.5),
         rng: Rng::Cpu,
+        flow_shift: None,
     },
+};
+
+/// FLUX.1 Fill: repaints masked areas; strong distilled guidance.
+const FLUX_FILL: Capabilities = Capabilities {
+    defaults: Defaults {
+        guidance: Some(30.0),
+        ..FLUX.defaults
+    },
+    ..FLUX
+};
+
+/// FLUX.1 Canny: the model follows outlines by itself.
+const FLUX_CANNY: Capabilities = Capabilities {
+    control: Some(ControlSet::FluxCanny),
+    ..FLUX_FILL
+};
+
+const FLUX_DEPTH: Capabilities = Capabilities {
+    control: Some(ControlSet::FluxDepth),
+    defaults: Defaults {
+        guidance: Some(10.0),
+        ..FLUX.defaults
+    },
+    ..FLUX
 };
 
 /// The families with a language-model text encoder (Krea 2, Anima, MOSS):
@@ -218,6 +294,7 @@ const LLM_DIT: Capabilities = Capabilities {
         cfg: Some(4.0),
         guidance: None,
         rng: Rng::Cpu,
+        flow_shift: None,
     },
 };
 
@@ -291,6 +368,37 @@ const FLUX2_KLEIN_4B: Capabilities = Capabilities {
 
 const FLUX2_KLEIN_9B: Capabilities = Capabilities {
     extra_files: &[ExtraFile::Qwen3_8b, ExtraFile::Flux2Vae],
+    ..FLUX2_KLEIN_4B
+};
+
+/// Undistilled Klein: CFG, a negative prompt and more steps.
+const FLUX2_KLEIN_BASE_4B: Capabilities = Capabilities {
+    defaults: Defaults {
+        steps: 20,
+        cfg: Some(4.0),
+        ..FLUX2_KLEIN_4B.defaults
+    },
+    ..FLUX2_KLEIN_4B
+};
+
+const FLUX2_KLEIN_BASE_9B: Capabilities = Capabilities {
+    extra_files: FLUX2_KLEIN_9B.extra_files,
+    ..FLUX2_KLEIN_BASE_4B
+};
+
+/// FLUX.2 dev: distilled guidance like FLUX.1, a Mistral text encoder, and
+/// editing from reference pictures.
+const FLUX2_DEV: Capabilities = Capabilities {
+    negative_prompt: false,
+    cfg: false,
+    guidance: true,
+    extra_files: &[ExtraFile::MistralSmall24b, ExtraFile::Flux2Vae],
+    defaults: Defaults {
+        steps: 20,
+        cfg: None,
+        guidance: Some(4.0),
+        ..LLM_DIT.defaults
+    },
     ..FLUX2_KLEIN_4B
 };
 
@@ -420,6 +528,27 @@ const FLUX_KONTEXT: Capabilities = Capabilities {
 };
 
 /// Qwen Image Edit (and 2509, 2511): Qwen Image that edits reference pictures.
+/// Qwen Image 2.1: a Qwen3-VL encoder, its own VAE, editing built in.
+const QWEN_IMAGE_21: Capabilities = Capabilities {
+    native_sizes: LLM_DIT.native_sizes,
+    extra_files: &[ExtraFile::Qwen3Vl8b, ExtraFile::QwenImage21Vae],
+    edit: true,
+    defaults: Defaults {
+        steps: 20,
+        cfg: Some(1.0),
+        ..LLM_DIT.defaults
+    },
+    ..QWEN_IMAGE
+};
+
+const QWEN_IMAGE_21_TURBO: Capabilities = Capabilities {
+    defaults: Defaults {
+        steps: 8,
+        ..QWEN_IMAGE_21.defaults
+    },
+    ..QWEN_IMAGE_21
+};
+
 const QWEN_IMAGE_EDIT: Capabilities = Capabilities {
     edit: true,
     ..QWEN_IMAGE
@@ -476,10 +605,95 @@ const WAN21_I2V: Capabilities = Capabilities {
         ExtraFile::Wan21Vae,
         ExtraFile::ClipVisionH,
     ],
+    defaults: Defaults {
+        flow_shift: Some(3.0),
+        ..WAN21.defaults
+    },
     ..WAN21
 };
 
+/// Wan 2.1 VACE: Wan 2.1 with a stronger flow shift.
+const WAN21_VACE: Capabilities = Capabilities {
+    defaults: Defaults {
+        flow_shift: Some(16.0),
+        ..WAN21.defaults
+    },
+    ..WAN21
+};
+
+/// Wan 2.2 T2V A14B: the checkpoint is the low-noise expert; the
+/// high-noise one comes with the family. 16 fps, 720p.
+const WAN22_T2V_14B: Capabilities = Capabilities {
+    native_sizes: &[
+        size(1280, 720),
+        size(720, 1280),
+        size(832, 480),
+        size(480, 832),
+        size(960, 960),
+    ],
+    extra_files: &[
+        ExtraFile::Umt5Xxl,
+        ExtraFile::Wan21Vae,
+        ExtraFile::Wan22T2vHighNoise,
+    ],
+    defaults: Defaults {
+        steps: 20,
+        cfg: Some(3.0),
+        flow_shift: Some(12.0),
+        ..WAN21.defaults
+    },
+    ..WAN21
+};
+
+/// Wan 2.2 I2V A14B: picture to video with two experts.
+const WAN22_I2V_14B: Capabilities = Capabilities {
+    extra_files: &[
+        ExtraFile::Umt5Xxl,
+        ExtraFile::Wan21Vae,
+        ExtraFile::Wan22I2vHighNoise,
+    ],
+    defaults: Defaults {
+        cfg: Some(3.5),
+        flow_shift: Some(5.0),
+        ..WAN22_T2V_14B.defaults
+    },
+    ..WAN22_T2V_14B
+};
+
+/// Wan 2.2 VACE-Fun A14B: VACE with two experts.
+const WAN22_VACE_FUN_14B: Capabilities = Capabilities {
+    extra_files: &[
+        ExtraFile::Umt5Xxl,
+        ExtraFile::Wan21Vae,
+        ExtraFile::Wan22VaceHighNoise,
+    ],
+    ..WAN22_T2V_14B
+};
+
+/// Wan 2.1 FLF2V 14B: 720p, from a first and a last picture.
+const WAN21_FLF2V: Capabilities = Capabilities {
+    native_sizes: WAN22_T2V_14B.native_sizes,
+    defaults: Defaults {
+        cfg: Some(5.0),
+        flow_shift: Some(16.0),
+        ..WAN21.defaults
+    },
+    ..WAN21_I2V
+};
+
 impl ModelFamily {
+    /// Picture-to-video models: a clip starts from a picture, always.
+    #[must_use]
+    pub const fn needs_start(self) -> bool {
+        matches!(self, Self::Wan21I2v | Self::Wan22I2v14b | Self::Wan21Flf2v)
+    }
+
+    /// Video models that can end a clip on a given picture.
+    #[must_use]
+    pub const fn ends_on_picture(self) -> bool {
+        matches!(self, Self::Wan22I2v14b | Self::Wan21Flf2v)
+    }
+
     /// The tiny decoder that draws sharp previews for this family's latents,
     /// when there is one.
     #[must_use]
@@ -523,7 +737,23 @@ impl ModelFamily {
             Self::Flux2Klein9b => FLUX2_KLEIN_9B,
             Self::Wan22Ti2v5b => WAN22_5B,
             Self::Wan21 => WAN21,
+            Self::Wan21Vace => WAN21_VACE,
             Self::Wan21I2v => WAN21_I2V,
+            Self::Wan22T2v14b => WAN22_T2V_14B,
+            Self::Wan22I2v14b => WAN22_I2V_14B,
+            Self::Wan22VaceFun14b => WAN22_VACE_FUN_14B,
+            Self::Wan21Flf2v => WAN21_FLF2V,
+            Self::Flux2Dev => FLUX2_DEV,
+            Self::QwenImage21 => QWEN_IMAGE_21,
+            Self::QwenImage21Turbo => QWEN_IMAGE_21_TURBO,
+            Self::Sd2 => SD2,
+            Self::SdTurbo => SD_TURBO,
+            Self::SdxlTurbo => SDXL_TURBO,
+            Self::FluxFill => FLUX_FILL,
+            Self::FluxCanny => FLUX_CANNY,
+            Self::FluxDepth => FLUX_DEPTH,
+            Self::Flux2KleinBase4b => FLUX2_KLEIN_BASE_4B,
+            Self::Flux2KleinBase9b => FLUX2_KLEIN_BASE_9B,
         }
     }
 }

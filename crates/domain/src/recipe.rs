@@ -139,6 +139,9 @@ pub struct InputImage {
     /// fades into the old; `None` = chosen from the mask's size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feather: Option<u32>,
+    /// Video: the picture the clip ends on (first-and-last-frame models).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<PathBuf>,
 }
 
 impl InputImage {
@@ -222,6 +225,7 @@ impl InputImage {
             shapes: Vec::new(),
             invert: false,
             feather: None,
+            end: None,
         }
     }
 }
