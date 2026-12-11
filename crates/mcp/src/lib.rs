@@ -1,6 +1,7 @@
 //! MCP server front end: the service's operations as tools for LLM clients,
 //! over stdio or streamable HTTP.
 
+mod browse;
 mod generate;
 mod jobs;
 mod params;

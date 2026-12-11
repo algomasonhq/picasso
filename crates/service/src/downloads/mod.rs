@@ -9,6 +9,8 @@ use std::path::PathBuf;
 
 use picasso_domain::ResourceKind;
 
+pub(crate) use naming::local_path;
+pub(crate) use plan::source_hint as token_hint;
 pub use plan::{Fetching, PlannedFile, Tokens, plan};
 pub use run::{DownloadEvent, run};
 pub use space::{NoSpace, check as check_space};

@@ -46,8 +46,8 @@ enum Round {
 #[derive(Debug)]
 pub struct Service {
     settings: Settings,
-    civitai: Client,
-    downloader: Downloader,
+    pub(crate) civitai: Client,
+    pub(crate) downloader: Downloader,
     pub(crate) info_cache: InfoCache,
     gpu: OnceLock<Arc<GpuPool>>,
     /// One index read-modify-write at a time (images render concurrently).
@@ -440,7 +440,7 @@ impl Service {
     }
 
     /// Adds verified downloads to the index without hashing them again.
-    async fn record(
+    pub(crate) async fn record(
         &self,
         files: &[PlannedFile],
         results: &[Result<PathBuf, String>],

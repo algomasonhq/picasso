@@ -20,7 +20,7 @@ mod tuning;
 
 pub use api::{ApiError, BULK_LIMIT, CivitaiApi};
 pub use bulk::versions_by_hash;
-pub use client::{Client, DEFAULT_BASE_URL};
+pub use client::{Client, DEFAULT_BASE_URL, ModelSearch};
 pub use draft::{Draft, Lookup, PendingResource, draft};
 pub use import::{ImportError, Imported, import_image, import_infotext};
 pub use link::{ImageLink, LinkError, parse_image_link};

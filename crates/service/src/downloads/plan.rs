@@ -64,6 +64,15 @@ const HF_TOKEN_HINT: &str = "add a Hugging Face token in Settings (or `picasso s
 const HF_REFUSED_HINT: &str = "Hugging Face refused it with your token: accept the model's \
      license on its huggingface.co page, or make a new token if this one expired";
 
+/// The hint for a Civitai (or else Hugging Face) download.
+pub(crate) const fn source_hint(civitai: bool, token: Option<&str>) -> &'static str {
+    if civitai {
+        token_hint(token, CIVITAI_TOKEN_HINT, CIVITAI_REFUSED_HINT)
+    } else {
+        token_hint(token, HF_TOKEN_HINT, HF_REFUSED_HINT)
+    }
+}
+
 /// What to tell the user when a source refuses a download: get a token, or,
 /// with one already sent, why it may still be refused.
 const fn token_hint(

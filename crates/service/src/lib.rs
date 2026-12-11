@@ -1,5 +1,6 @@
 //! Single entry point for all front ends: import, resolve, download, generate, history.
 
+mod browse;
 mod catalog;
 mod downloads;
 mod edit;
@@ -15,6 +16,10 @@ mod service;
 mod settings;
 mod upscale;
 
+pub use browse::{
+    Fit, Found, FoundFile, FoundModel, FoundVersion, License, ModelQuery, ModelSource, SearchSort,
+    Wanted,
+};
 pub use catalog::{FindError, ModelFilter, ModelInfo};
 pub use downloads::{DownloadEvent, DownloadReport, FileOutcome, Outcome};
 pub use edit::{Changed, RecipeChanges, SeedChoice};

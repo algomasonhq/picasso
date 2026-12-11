@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 
 use crate::api::{ApiError, CivitaiApi};
 use crate::draft::same_name;
-use crate::dto::{ImageItem, ImagesPage, LinkedResource, ModelVersion, ModelsPage};
+use crate::dto::{ImageItem, ImagesPage, LinkedResource, ModelHit, ModelVersion, ModelsPage};
 
 /// Public API base. Links from `.red`/`.green` resolve here too.
 pub const DEFAULT_BASE_URL: &str = "https://civitai.com/api/v1";
@@ -115,6 +115,57 @@ impl Client {
                 path: label.to_owned(),
             }),
         }
+    }
+}
+
+/// A model search: what to send to `GET /models`.
+#[derive(Clone, Debug, Default)]
+pub struct ModelSearch {
+    /// Words to look for; empty = browse.
+    pub query: String,
+    /// Civitai model types, e.g. `LORA`.
+    pub types: Vec<String>,
+    /// Civitai base-model labels, e.g. `SDXL 1.0`.
+    pub base_models: Vec<String>,
+    /// `Most Downloaded`, `Highest Rated` or `Newest`.
+    pub sort: String,
+    /// Include adult models.
+    pub nsfw: bool,
+    pub limit: u32,
+    /// From the previous page.
+    pub cursor: Option<String>,
+}
+
+impl Client {
+    /// One page of models matching `search`.
+    ///
+    /// # Errors
+    /// The request fails or Civitai answers with an error.
+    pub async fn search_models(&self, search: &ModelSearch) -> Result<ModelsPage, ApiError> {
+        let mut query = vec![
+            ("limit", search.limit.clamp(1, 100).to_string()),
+            ("nsfw", search.nsfw.to_string()),
+        ];
+        if !search.query.trim().is_empty() {
+            query.push(("query", search.query.trim().to_owned()));
+        }
+        if !search.sort.is_empty() {
+            query.push(("sort", search.sort.clone()));
+        }
+        query.extend(search.types.iter().map(|t| ("types", t.clone())));
+        query.extend(search.base_models.iter().map(|b| ("baseModels", b.clone())));
+        if let Some(cursor) = &search.cursor {
+            query.push(("cursor", cursor.clone()));
+        }
+        Ok(self.get_json("/models", &query).await?.unwrap_or_default())
+    }
+
+    /// One model with all its versions.
+    ///
+    /// # Errors
+    /// The request fails or Civitai answers with an error.
+    pub async fn model(&self, id: u64) -> Result<Option<ModelHit>, ApiError> {
+        self.get_json(&format!("/models/{id}"), &[]).await
     }
 }
 

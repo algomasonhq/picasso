@@ -28,7 +28,8 @@ use crate::views;
 
 const INSTRUCTIONS: &str = "Picasso renders images on the local GPU from recipes \
 (prompt, checkpoint, LoRAs, settings). Reproduce a Civitai image: import_civitai(url) → \
-download_missing() → generate(). New image: list_models(kind=\"checkpoint\") → \
+download_missing() → generate(). Find new models: search_models(query, kind) → \
+download_model(source, id). New image: list_models(kind=\"checkpoint\") → \
 get_capabilities(checkpoint) → generate(checkpoint, prompt). Then tweak: generate with only \
 the fields to change (prompt, seed=\"random\", loras…) changes the last recipe. Images are \
 saved as PNG with the recipe inside; history() lists them, get_recipe(id) reloads one. \
@@ -45,7 +46,7 @@ pub struct PicassoMcp {
     /// The recipe the session last imported, loaded or rendered.
     pub(crate) last: Arc<Mutex<Option<Recipe>>>,
     /// Renders running or done, shared by every session of this process.
-    jobs: Arc<Jobs>,
+    pub(crate) jobs: Arc<Jobs>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -84,7 +85,7 @@ impl PicassoMcp {
             service,
             last: Arc::default(),
             jobs: Jobs::shared(),
-            tool_router: Self::tool_router(),
+            tool_router: Self::tool_router() + Self::browse_router(),
         }
     }
 
@@ -334,7 +335,12 @@ impl PicassoMcp {
 impl PicassoMcp {
     /// Waits for the job this call started; a client that cancels the call
     /// stops the job too.
-    async fn answer(&self, id: &str, wait: Duration, ct: &CancellationToken) -> ToolResult {
+    pub(crate) async fn answer(
+        &self,
+        id: &str,
+        wait: Duration,
+        ct: &CancellationToken,
+    ) -> ToolResult {
         tokio::select! {
             answer = self.waited(id, wait) => answer,
             () = ct.cancelled() => {
@@ -371,12 +377,12 @@ impl ServerHandler for PicassoMcp {
 
 /// Bytes downloaded across files, for one growing progress number.
 #[derive(Debug, Default)]
-struct BytesSeen {
+pub(crate) struct BytesSeen {
     files: Vec<(String, u64, Option<u64>)>,
 }
 
 impl BytesSeen {
-    fn update(&mut self, event: &DownloadEvent, progress: &Reporter) {
+    pub(crate) fn update(&mut self, event: &DownloadEvent, progress: &Reporter) {
         match event {
             DownloadEvent::Started { id, name, .. } => {
                 if self.files.len() <= *id {
