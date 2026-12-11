@@ -52,9 +52,18 @@ impl ModelSetup {
 
     pub(crate) fn options(&self) -> Result<Options, EngineError> {
         let mut o = Options::context();
-        match &self.checkpoint {
-            Checkpoint::Full(p) => o.set_path("model_path", p)?,
-            Checkpoint::DiffusionOnly(p) => o.set_path("diffusion_model_path", p)?,
+        let path = match &self.checkpoint {
+            Checkpoint::Full(p) => {
+                o.set_path("model_path", p)?;
+                p
+            }
+            Checkpoint::DiffusionOnly(p) => {
+                o.set_path("diffusion_model_path", p)?;
+                p
+            }
+        };
+        if let Some(args) = model_args(path) {
+            o.set_str("model_args", args)?;
         }
         if let Some(p) = &self.vae {
             o.set_path("vae_path", p)?;
@@ -91,6 +100,14 @@ impl ModelSetup {
     }
 }
 
+/// Settings a model needs that sd.cpp can't always read from its weights.
+/// Qwen Image Edit 2511 conditions on a zero timestep for the reference
+/// pictures; files converted without its marker tensor would edit badly.
+fn model_args(checkpoint: &std::path::Path) -> Option<&'static str> {
+    let name = checkpoint.file_name()?.to_string_lossy().to_lowercase();
+    (name.contains("edit") && name.contains("2511")).then_some("qwen_image_zero_cond_t=true")
+}
+
 /// Free memory sd.cpp leaves unplanned on each card, in GiB. Its own margin
 /// (0.5 GiB plus a fixed compute reserve) is too small for large images with
 /// big models: MOSS Image at 1344×1792 on a 32 GB card ran out of memory, and
@@ -116,6 +133,7 @@ const fn option_key(part: Part) -> Option<&'static str> {
         Part::Tokenizer => Some("tokenizer"),
         Part::ClipVision => Some("clip_vision_path"),
         Part::HighNoise => Some("high_noise_diffusion_model_path"),
+        Part::EmbeddingsConnectors => Some("embeddings_connectors_path"),
         Part::ControlNet => Some("control_net_path"),
         Part::PreviewDecoder => Some("taesd_path"),
         Part::Vae | Part::Upscaler | Part::IpAdapter | Part::PhotoMaker => None,
@@ -125,6 +143,17 @@ const fn option_key(part: Part) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn qwen_edit_2511_gets_its_zero_timestep_setting() {
+        let args = |n: &str| model_args(std::path::Path::new(n));
+        assert_eq!(
+            args("/m/qwen-image-edit-2511-Q8_0.gguf"),
+            Some("qwen_image_zero_cond_t=true")
+        );
+        assert_eq!(args("/m/Qwen-Image-Edit-2509-Q8_0.gguf"), None);
+        assert_eq!(args("/m/sdxl.safetensors"), None);
+    }
 
     #[test]
     fn every_card_keeps_a_margin() {

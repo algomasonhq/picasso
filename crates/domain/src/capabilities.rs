@@ -402,6 +402,26 @@ const FLUX2_DEV: Capabilities = Capabilities {
     ..FLUX2_KLEIN_4B
 };
 
+/// FLUX.3 Image Klein: Qwen3-VL 4B and the FLUX.2 VAE; edits too.
+const FLUX3_KLEIN: Capabilities = Capabilities {
+    extra_files: &[ExtraFile::Qwen3Vl4b, ExtraFile::Flux2Vae],
+    defaults: Defaults {
+        steps: 16,
+        cfg: Some(1.0),
+        ..FLUX2_KLEIN_4B.defaults
+    },
+    ..FLUX2_KLEIN_4B
+};
+
+const FLUX3_KLEIN_BASE: Capabilities = Capabilities {
+    defaults: Defaults {
+        steps: 20,
+        cfg: Some(4.0),
+        ..FLUX3_KLEIN.defaults
+    },
+    ..FLUX3_KLEIN
+};
+
 const Z_IMAGE: Capabilities = Capabilities {
     control: Some(ControlSet::ZImage),
     defaults: Defaults {
@@ -681,17 +701,104 @@ const WAN21_FLF2V: Capabilities = Capabilities {
     ..WAN21_I2V
 };
 
+/// LTX-2.3 dev: 24 fps, 768×512-class, frames in 8n+1 steps.
+const LTX23: Capabilities = Capabilities {
+    video: Some(Video {
+        frames: 33,
+        fps: 24,
+    }),
+    native_sizes: &[
+        size(768, 512),
+        size(512, 768),
+        size(1216, 704),
+        size(704, 1216),
+        size(768, 768),
+    ],
+    extra_files: &[
+        ExtraFile::Gemma3_12b,
+        ExtraFile::Ltx23DevConnectors,
+        ExtraFile::Ltx23Vae,
+    ],
+    defaults: Defaults {
+        steps: 20,
+        cfg: Some(3.0),
+        flow_shift: None,
+        ..WAN21.defaults
+    },
+    ..WAN21
+};
+
+/// LTX-2.3 distilled: eight steps, no CFG, longer clips.
+const LTX23_DISTILLED: Capabilities = Capabilities {
+    video: Some(Video {
+        frames: 121,
+        fps: 24,
+    }),
+    extra_files: &[
+        ExtraFile::Gemma3_12b,
+        ExtraFile::Ltx23DistilledConnectors,
+        ExtraFile::Ltx23Vae,
+    ],
+    defaults: Defaults {
+        steps: 8,
+        cfg: Some(1.0),
+        ..LTX23.defaults
+    },
+    ..LTX23
+};
+
+/// HunyuanVideo 1.5: Qwen2.5-VL plus a glyph encoder for written text.
+const HUNYUAN_VIDEO_15: Capabilities = Capabilities {
+    video: Some(Video {
+        frames: 33,
+        fps: 24,
+    }),
+    native_sizes: &[
+        size(848, 480),
+        size(480, 848),
+        size(1280, 720),
+        size(720, 1280),
+        size(640, 640),
+    ],
+    extra_files: &[
+        ExtraFile::Qwen25Vl7b,
+        ExtraFile::Byt5Glyph,
+        ExtraFile::HunyuanVideo15Vae,
+    ],
+    defaults: Defaults {
+        steps: 20,
+        cfg: Some(6.0),
+        flow_shift: Some(9.0),
+        ..WAN21.defaults
+    },
+    ..WAN21
+};
+
+const HUNYUAN_VIDEO_15_I2V: Capabilities = Capabilities {
+    defaults: Defaults {
+        flow_shift: Some(7.0),
+        ..HUNYUAN_VIDEO_15.defaults
+    },
+    ..HUNYUAN_VIDEO_15
+};
+
 impl ModelFamily {
     /// Picture-to-video models: a clip starts from a picture, always.
     #[must_use]
     pub const fn needs_start(self) -> bool {
-        matches!(self, Self::Wan21I2v | Self::Wan22I2v14b | Self::Wan21Flf2v)
+        matches!(
+            self,
+            Self::Wan21I2v | Self::Wan22I2v14b | Self::Wan21Flf2v | Self::HunyuanVideo15I2v
+        )
     }
 
     /// Video models that can end a clip on a given picture.
     #[must_use]
     pub const fn ends_on_picture(self) -> bool {
-        matches!(self, Self::Wan22I2v14b | Self::Wan21Flf2v)
+        matches!(
+            self,
+            Self::Wan22I2v14b | Self::Wan21Flf2v | Self::Ltx23 | Self::Ltx23Distilled
+        )
     }
 
     /// The tiny decoder that draws sharp previews for this family's latents,
@@ -752,6 +859,12 @@ impl ModelFamily {
             Self::FluxFill => FLUX_FILL,
             Self::FluxCanny => FLUX_CANNY,
             Self::FluxDepth => FLUX_DEPTH,
+            Self::Ltx23 => LTX23,
+            Self::Ltx23Distilled => LTX23_DISTILLED,
+            Self::HunyuanVideo15 => HUNYUAN_VIDEO_15,
+            Self::HunyuanVideo15I2v => HUNYUAN_VIDEO_15_I2V,
+            Self::Flux3Klein => FLUX3_KLEIN,
+            Self::Flux3KleinBase => FLUX3_KLEIN_BASE,
             Self::Flux2KleinBase4b => FLUX2_KLEIN_BASE_4B,
             Self::Flux2KleinBase9b => FLUX2_KLEIN_BASE_9B,
         }

@@ -36,6 +36,18 @@ pub enum ExtraFile {
     Qwen3Vl8b,
     /// Qwen Image 2.1 VAE (not the earlier Qwen Image one).
     QwenImage21Vae,
+    /// Gemma 3 12B text encoder (LTX-2.3).
+    Gemma3_12b,
+    /// LTX-2.3 dev text connectors.
+    Ltx23DevConnectors,
+    /// LTX-2.3 distilled text connectors.
+    Ltx23DistilledConnectors,
+    /// LTX-2.3 video VAE.
+    Ltx23Vae,
+    /// ByT5 Small GlyphXL: reads text to draw (HunyuanVideo 1.5).
+    Byt5Glyph,
+    /// HunyuanVideo 1.5 VAE.
+    HunyuanVideo15Vae,
     /// Qwen2.5-VL 7B text encoder (Qwen Image).
     Qwen25Vl7b,
     /// Ministral 3 3B text encoder (ERNIE Image).
@@ -122,6 +134,8 @@ pub enum Part {
     ClipVision,
     /// Second diffusion model for the first, noisiest steps (Wan 2.2 A14B).
     HighNoise,
+    /// Layers between the text encoder and the model (LTX-2.3).
+    EmbeddingsConnectors,
     /// ControlNet: guides the picture by another one's outlines.
     ControlNet,
     /// IP-Adapter: borrows another picture's look (run as a DGL script).
@@ -497,6 +511,108 @@ const QWEN_IMAGE_21_VAE: ExtraSpec = ExtraSpec {
         "vae/qwen_image_2.1_vae_bf16.safetensors",
         "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
         675_509_688,
+    ),
+    lighter: &[],
+    also_accepted: &[],
+    bundle_prefixes: VAE_PREFIXES,
+};
+
+const GEMMA3_12B: ExtraSpec = ExtraSpec {
+    label: "Gemma 3 12B text encoder",
+    kind: ResourceKind::TextEncoder,
+    part: Part::Llm,
+    download: HfFile::new(
+        "unsloth/gemma-3-12b-it-GGUF",
+        "gemma-3-12b-it-Q8_0.gguf",
+        "a774cd9c6f289a6159f4a3f92a7ebca887e15073f92016d53c3593cb440a5982",
+        12_510_212_576,
+    ),
+    lighter: &[
+        HfFile::new(
+            "unsloth/gemma-3-12b-it-GGUF",
+            "gemma-3-12b-it-Q6_K.gguf",
+            "5a99903816f50b6b7d63fe96e1ed51d6e03c795051e99146719f3e066a863069",
+            9_660_811_616,
+        ),
+        HfFile::new(
+            "unsloth/gemma-3-12b-it-GGUF",
+            "gemma-3-12b-it-Q4_K_M.gguf",
+            "15b8fd9d8672cd4240c178c217ca781409291f34e353d2e913b29c7602ceb3ff",
+            7_300_778_336,
+        ),
+    ],
+    also_accepted: &[],
+    bundle_prefixes: LLM_PREFIXES,
+};
+
+const LTX23_DEV_CONNECTORS: ExtraSpec = ExtraSpec {
+    label: "LTX-2.3 dev text connectors",
+    kind: ResourceKind::TextEncoder,
+    part: Part::EmbeddingsConnectors,
+    download: HfFile::new(
+        "unsloth/LTX-2.3-GGUF",
+        "text_encoders/ltx-2.3-22b-dev_embeddings_connectors.safetensors",
+        "a5c5148788d8d9d5d1e650e4cbf3502a46a2f7f975ce70c59082732c8905a8ae",
+        2_312_144_712,
+    ),
+    lighter: &[],
+    also_accepted: &[],
+    bundle_prefixes: &[],
+};
+
+const LTX23_DISTILLED_CONNECTORS: ExtraSpec = ExtraSpec {
+    label: "LTX-2.3 distilled text connectors",
+    download: HfFile::new(
+        "unsloth/LTX-2.3-GGUF",
+        "text_encoders/ltx-2.3-22b-distilled_embeddings_connectors.safetensors",
+        "c61cbb396e2a8175d8b2da51f0fdac885a4ccd22c9f64dafa5aa2c455dc8a507",
+        2_312_144_712,
+    ),
+    ..LTX23_DEV_CONNECTORS
+};
+
+const LTX23_VAE: ExtraSpec = ExtraSpec {
+    label: "LTX-2.3 video VAE",
+    kind: ResourceKind::Vae,
+    part: Part::Vae,
+    download: HfFile::new(
+        "unsloth/LTX-2.3-GGUF",
+        "vae/ltx-2.3-22b-dev_video_vae.safetensors",
+        "8732bb70cf4343541815f45c9f90f5ff0519d679bd63483afc27bf79a08d3f4e",
+        1_452_256_522,
+    ),
+    lighter: &[],
+    also_accepted: &[
+        // the distilled repackaging
+        "e68d6d8f8a42942ac9b862cc315beb3bc30805a8876c7ad63ba5bf7a2b8e168a",
+    ],
+    bundle_prefixes: VAE_PREFIXES,
+};
+
+const BYT5_GLYPH: ExtraSpec = ExtraSpec {
+    label: "ByT5 Small GlyphXL text encoder",
+    kind: ResourceKind::TextEncoder,
+    part: Part::T5Xxl,
+    download: HfFile::new(
+        "Comfy-Org/HunyuanVideo_1.5_repackaged",
+        "split_files/text_encoders/byt5_small_glyphxl_fp16.safetensors",
+        "516910bb4c9b225370290e40585d1b0e6c8cd3583690f7eec2f7fb593990fb48",
+        438_643_184,
+    ),
+    lighter: &[],
+    also_accepted: &[],
+    bundle_prefixes: &[],
+};
+
+const HUNYUAN_VIDEO_15_VAE: ExtraSpec = ExtraSpec {
+    label: "HunyuanVideo 1.5 VAE",
+    kind: ResourceKind::Vae,
+    part: Part::Vae,
+    download: HfFile::new(
+        "Comfy-Org/HunyuanVideo_1.5_repackaged",
+        "split_files/vae/hunyuanvideo15_vae_fp16.safetensors",
+        "e7c3091949c27e2d55ae6d5df917b99dadfebbf308e5a50d0ade0d16c90297ae",
+        2_521_292_758,
     ),
     lighter: &[],
     also_accepted: &[],
@@ -1127,6 +1243,12 @@ impl ExtraFile {
         Self::MistralSmall24b,
         Self::Qwen3Vl8b,
         Self::QwenImage21Vae,
+        Self::Gemma3_12b,
+        Self::Ltx23DevConnectors,
+        Self::Ltx23DistilledConnectors,
+        Self::Ltx23Vae,
+        Self::Byt5Glyph,
+        Self::HunyuanVideo15Vae,
         Self::Qwen25Vl7b,
         Self::Ministral3b,
         Self::Ovis25,
@@ -1187,6 +1309,12 @@ impl ExtraFile {
             Self::MistralSmall24b => &MISTRAL_SMALL_24B,
             Self::Qwen3Vl8b => &QWEN3_VL_8B,
             Self::QwenImage21Vae => &QWEN_IMAGE_21_VAE,
+            Self::Gemma3_12b => &GEMMA3_12B,
+            Self::Ltx23DevConnectors => &LTX23_DEV_CONNECTORS,
+            Self::Ltx23DistilledConnectors => &LTX23_DISTILLED_CONNECTORS,
+            Self::Ltx23Vae => &LTX23_VAE,
+            Self::Byt5Glyph => &BYT5_GLYPH,
+            Self::HunyuanVideo15Vae => &HUNYUAN_VIDEO_15_VAE,
             Self::Qwen25Vl7b => &QWEN25_VL_7B,
             Self::Ministral3b => &MINISTRAL_3B,
             Self::Ovis25 => &OVIS_25,

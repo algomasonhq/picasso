@@ -87,6 +87,18 @@ string_enum! {
         FluxCanny => "flux_canny",
         /// FLUX.1 Depth: follows a depth map.
         FluxDepth => "flux_depth",
+        /// LTX-2.3 dev: text or picture to video, 24 fps.
+        Ltx23 => "ltx2.3",
+        /// LTX-2.3 distilled: eight steps.
+        Ltx23Distilled => "ltx2.3_distilled",
+        /// HunyuanVideo 1.5: text to video.
+        HunyuanVideo15 => "hunyuan_video_1.5",
+        /// HunyuanVideo 1.5: picture to video.
+        HunyuanVideo15I2v => "hunyuan_video_1.5_i2v",
+        /// FLUX.3 Image Klein: draws and edits in a few steps.
+        Flux3Klein => "flux3_klein",
+        /// FLUX.3 Image Klein Base: undistilled, with CFG.
+        Flux3KleinBase => "flux3_klein_base",
     }
 }
 
@@ -160,6 +172,12 @@ impl ModelFamily {
             "SD 2.x" if name.contains("turbo") => Self::SdTurbo,
             "SD 2.x" | "SD 2.x Inpaint" => Self::Sd2,
             "Flux Fill" => Self::FluxFill,
+            "Flux.3 Image Klein" if name.contains("base") => Self::Flux3KleinBase,
+            "Flux.3 Image Klein" => Self::Flux3Klein,
+            "Hunyuan Video" if name.contains("i2v") => Self::HunyuanVideo15I2v,
+            "Hunyuan Video" => Self::HunyuanVideo15,
+            "LTXAV" if name.contains("distilled") => Self::Ltx23Distilled,
+            "LTXAV" if name.contains("2.3") || name.contains("2_3") => Self::Ltx23,
             "Flux Control" if name.contains("depth") => Self::FluxDepth,
             "Flux Control" => Self::FluxCanny,
             "Flux.2" => Self::Flux2Dev,
@@ -261,6 +279,12 @@ impl ModelFamily {
             Self::FluxFill => "FLUX.1 Fill",
             Self::FluxCanny => "FLUX.1 Canny",
             Self::FluxDepth => "FLUX.1 Depth",
+            Self::Ltx23 => "LTX-2.3",
+            Self::Ltx23Distilled => "LTX-2.3 distilled",
+            Self::HunyuanVideo15 => "HunyuanVideo 1.5",
+            Self::HunyuanVideo15I2v => "HunyuanVideo 1.5 I2V",
+            Self::Flux3Klein => "FLUX.3 Klein",
+            Self::Flux3KleinBase => "FLUX.3 Klein Base",
         }
     }
 }
@@ -337,6 +361,11 @@ mod tests {
             f("Flux Fill", "flux1-fill-dev"),
             Some(ModelFamily::FluxFill)
         );
+        assert_eq!(f("LTXAV", "ltx-2.3-22b-dev-Q8_0"), Some(ModelFamily::Ltx23));
+        assert_eq!(
+            f("LTXAV", "ltx-2.3-22b-distilled-Q8_0"),
+            Some(ModelFamily::Ltx23Distilled)
+        );
         assert_eq!(
             f("Wan 2.x", "wan2.1-vace-1.3b-q8_0"),
             Some(ModelFamily::Wan21Vace)
@@ -353,7 +382,10 @@ mod tests {
             f("Flux.2 klein", "flux-2-klein-9b"),
             Some(ModelFamily::Flux2Klein9b)
         );
-        assert_eq!(f("Hunyuan Video", "x"), None);
+        assert_eq!(
+            f("Hunyuan Video", "hunyuanvideo1.5_480p_i2v_fp16"),
+            Some(ModelFamily::HunyuanVideo15I2v)
+        );
     }
 
     #[test]
