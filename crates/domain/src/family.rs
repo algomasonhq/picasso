@@ -59,6 +59,7 @@ string_enum! {
         Wan22T2v14b => "wan2.2_t2v_14b",
         /// Wan 2.2 I2V A14B: picture to video with two experts.
         Wan22I2v14b => "wan2.2_i2v_14b",
+        Wan22S2v14b => "wan2.2_s2v_14b",
         /// Wan 2.1 VACE (1.3B, 14B): text to video, or a clip of a reference picture.
         Wan21Vace => "wan2.1_vace",
         /// Wan 2.2 VACE-Fun A14B: VACE with two experts.
@@ -189,6 +190,7 @@ impl ModelFamily {
             "Flux.2 klein" => Self::Flux2Klein4b,
             "Wan 2.2 TI2V" => Self::Wan22Ti2v5b,
             "Wan 2.2 I2V" => Self::Wan22I2v14b,
+            "Wan 2.2 S2V" => Self::Wan22S2v14b,
             "Wan 2.x" if name.contains("vace") && is_wan22(&name) => Self::Wan22VaceFun14b,
             "Wan 2.x" if name.contains("vace") => Self::Wan21Vace,
             "Wan 2.x" if name.contains("flf2v") => Self::Wan21Flf2v,
@@ -230,6 +232,8 @@ impl ModelFamily {
             Self::QwenImage if name.contains("edit") => Self::QwenImageEdit,
             Self::QwenImage21 if name.contains("turbo") => Self::QwenImage21Turbo,
             Self::Flux if name.contains("kontext") => Self::FluxKontext,
+            Self::Sd2 if name.contains("turbo") => Self::SdTurbo,
+            Self::Sdxl if is_sdxl_turbo(&name) => Self::SdxlTurbo,
             other => other,
         }
     }
@@ -265,6 +269,7 @@ impl ModelFamily {
             Self::Wan21I2v => "Wan 2.1 I2V",
             Self::Wan22T2v14b => "Wan 2.2 T2V 14B",
             Self::Wan22I2v14b => "Wan 2.2 I2V 14B",
+            Self::Wan22S2v14b => "Wan 2.2 S2V 14B",
             Self::Wan21Vace => "Wan 2.1 VACE",
             Self::Wan22VaceFun14b => "Wan 2.2 VACE-Fun 14B",
             Self::Wan21Flf2v => "Wan 2.1 FLF2V",
@@ -342,12 +347,22 @@ mod tests {
             Some(ModelFamily::Wan22T2v14b)
         );
         assert_eq!(f("Wan 2.2 I2V", "x"), Some(ModelFamily::Wan22I2v14b));
+        assert_eq!(f("Wan 2.2 S2V", "x"), Some(ModelFamily::Wan22S2v14b));
         assert_eq!(
             f("SDXL", "sd_xl_turbo_1.0_fp16"),
             Some(ModelFamily::SdxlTurbo)
         );
         assert_eq!(f("SDXL", "dreamshaperXL_turbo"), Some(ModelFamily::Sdxl));
         assert_eq!(f("SD 2.x", "sd_turbo"), Some(ModelFamily::SdTurbo));
+        assert_eq!(ModelFamily::Sd2.by_name("SD-Turbo"), ModelFamily::SdTurbo);
+        assert_eq!(
+            ModelFamily::Sdxl.by_name("SDXL-Turbo"),
+            ModelFamily::SdxlTurbo
+        );
+        assert_eq!(
+            ModelFamily::Sdxl.by_name("Juggernaut XL"),
+            ModelFamily::Sdxl
+        );
         assert_eq!(f("SD 2.x", "v2-1_768-ema-pruned"), Some(ModelFamily::Sd2));
         assert_eq!(
             f("Flux Control", "flux1-depth-dev"),

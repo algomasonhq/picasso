@@ -43,7 +43,20 @@ pub fn capabilities(m: &ModelInfo, family: ModelFamily, caps: &Capabilities) -> 
             "look": caps.look.is_some(),
             "person": caps.person.is_some(),
             "video": caps.video.is_some(),
+            "start_image_required": family.needs_start(),
+            "end_image": family.ends_on_picture(),
+            "audio": family.takes_audio(),
         },
+        "video": caps.video.map(|v| json!({
+            "frames": v.frames,
+            "fps": v.fps,
+            "makes_sound": caps.extra_files.iter().any(|f| f.spec().part == picasso_service::domain::Part::AudioVae),
+            "ffmpeg": if picasso_service::ffmpeg().is_some() {
+                "installed: any sound file works as audio, and sound goes into the MP4"
+            } else {
+                "not installed: audio must be WAV, and a clip's sound is saved beside it as WAV"
+            },
+        })),
         "control_types": caps
             .control
             .map(|set| set.kinds().map(|k| json!({"type": k.as_str(), "give": k.hint()})).collect::<Vec<_>>())

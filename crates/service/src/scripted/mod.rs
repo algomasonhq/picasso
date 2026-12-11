@@ -256,6 +256,7 @@ mod test_support {
             video: None,
             control: None,
             end_frame: None,
+            audio: None,
             flow_shift: None,
         }
     }

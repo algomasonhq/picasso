@@ -142,6 +142,9 @@ pub struct InputImage {
     /// Video: the picture the clip ends on (first-and-last-frame models).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<PathBuf>,
+    /// Video: the voice a speech-to-video model lip-syncs the picture to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio: Option<PathBuf>,
 }
 
 impl InputImage {
@@ -226,6 +229,7 @@ impl InputImage {
             invert: false,
             feather: None,
             end: None,
+            audio: None,
         }
     }
 }

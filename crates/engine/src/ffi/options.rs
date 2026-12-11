@@ -8,6 +8,7 @@ use std::ptr::NonNull;
 use picasso_sdcpp_sys as sys;
 
 use super::status::check;
+use crate::audio::Audio;
 use crate::error::EngineError;
 use crate::image::Image;
 
@@ -121,6 +122,29 @@ impl Options {
         self.check(code, key)
     }
 
+    /// Sound tracks, in order.
+    pub fn set_audios(&mut self, key: &'static str, audios: &[Audio]) -> Result<(), EngineError> {
+        let tensors = audios
+            .iter()
+            .map(|a| Tensor::audio(key, a))
+            .collect::<Result<Vec<_>, _>>()?;
+        let items: Vec<sys::sd_audio_t> = audios
+            .iter()
+            .zip(&tensors)
+            .map(|(a, t)| sys::sd_audio_t {
+                sample_rate: a.sample_rate,
+                data: t.0.cast_const(),
+            })
+            .collect();
+        let k = key_cstring(key);
+        // SAFETY: valid options and key; `items` holds `items.len()` entries
+        // pointing at live tensors, which the options retain.
+        let code = unsafe {
+            sys::sd_opt_set_audios(self.raw.as_ptr(), k.as_ptr(), items.as_ptr(), items.len())
+        };
+        self.check(code, key)
+    }
+
     /// LoRA files with multipliers.
     pub fn set_loras(
         &mut self,
@@ -228,6 +252,37 @@ impl Tensor {
                 image.width,
                 image.height,
                 image.pixels.len()
+            )));
+        }
+        Ok(Self(tensor))
+    }
+}
+
+impl Tensor {
+    /// Interleaved samples as sd.cpp's F32 `[channels, samples]`.
+    pub(super) fn audio(key: &str, audio: &Audio) -> Result<Self, EngineError> {
+        let channels = usize::from(audio.channels.max(1));
+        let shape = [
+            i64::from(audio.channels.max(1)),
+            i64::try_from(audio.samples.len() / channels).unwrap_or(0),
+        ];
+        let bytes = std::mem::size_of_val(audio.samples.as_slice());
+        // SAFETY: `shape` has rank 2 and `samples` holds the floats it
+        // describes (checked by sd.cpp); the tensor copies them.
+        let tensor = unsafe {
+            sys::sd_tensor_create(
+                sys::SD_TENSOR_F32.cast_signed(),
+                shape.len(),
+                shape.as_ptr(),
+                audio.samples.as_ptr().cast(),
+                bytes,
+            )
+        };
+        if tensor.is_null() {
+            return Err(EngineError::BadResult(format!(
+                "{key}: {} channels do not divide {} samples",
+                audio.channels,
+                audio.samples.len()
             )));
         }
         Ok(Self(tensor))

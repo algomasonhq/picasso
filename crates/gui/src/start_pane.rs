@@ -63,6 +63,17 @@ impl App {
                     s.references.remove(i);
                 }
             }
+            Tool::PickVoice => return jobs::pick_voice(),
+            Tool::VoiceChosen(Some(path)) => {
+                if let Some(s) = &mut self.start {
+                    s.voice = Some(path);
+                }
+            }
+            Tool::RemoveVoice => {
+                if let Some(s) = &mut self.start {
+                    s.voice = None;
+                }
+            }
             Tool::Seconds(seconds) => self.set_seconds(seconds),
             Tool::KeepOutlines(on) => {
                 if let Some(s) = &mut self.start {
@@ -243,6 +254,9 @@ impl App {
             },
             end: (self.tab == Tab::Video)
                 .then(|| start.references.first().cloned())
+                .flatten(),
+            audio: (self.tab == Tab::Video)
+                .then(|| start.voice.clone())
                 .flatten(),
             invert,
             ..InputImage::default()
@@ -528,6 +542,9 @@ impl App {
             if self.family().is_some_and(ModelFamily::ends_on_picture) {
                 col = col.push(end_row(&start.references));
             }
+            if self.family().is_some_and(ModelFamily::takes_audio) {
+                col = col.push(voice_row(start.voice.as_deref()));
+            }
             col = col.push(length_row(self.video()));
         }
         let (w, h) = start.extend.around(start.size.0, start.size.1);
@@ -678,6 +695,32 @@ fn end_row(references: &[PathBuf]) -> Element<'_, Message> {
     .spacing(8)
     .align_y(iced::Center)
     .into()
+}
+
+/// Video, speech-to-video models: the voice recording the picture speaks.
+fn voice_row(voice: Option<&std::path::Path>) -> Element<'_, Message> {
+    let picked: Element<'_, Message> = match voice {
+        None => action(
+            text("Pick a voice recording…").size(12),
+            Some(Message::Tool(Tool::PickVoice)),
+        )
+        .into(),
+        Some(path) => row![
+            text(
+                path.file_name()
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+            )
+            .size(12),
+            ghost("✕", Message::Tool(Tool::RemoveVoice)),
+        ]
+        .spacing(8)
+        .align_y(iced::Center)
+        .into(),
+    };
+    row![widgets::dim("Speaks").size(12), picked]
+        .spacing(8)
+        .align_y(iced::Center)
+        .into()
 }
 
 /// Video: the clip's length in seconds.

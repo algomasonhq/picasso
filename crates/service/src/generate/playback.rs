@@ -164,6 +164,7 @@ mod tests {
                 })
                 .collect(),
             fps: 8,
+            audio: None,
         }
     }
 

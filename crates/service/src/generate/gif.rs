@@ -56,7 +56,15 @@ mod tests {
             .collect();
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("clip.gif");
-        write(&path, &Clip { frames, fps: 8 }).unwrap();
+        write(
+            &path,
+            &Clip {
+                frames,
+                fps: 8,
+                audio: None,
+            },
+        )
+        .unwrap();
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(&bytes[..6], b"GIF89a");
         assert!(bytes.windows(11).any(|w| w == b"NETSCAPE2.0"), "loops");

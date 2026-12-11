@@ -38,6 +38,8 @@ pub struct ImageRequest {
     pub control: Option<ControlHint>,
     /// Video: the frame the clip ends on (RGB, at the request's size).
     pub end_frame: Option<Image>,
+    /// Video: the voice a speech-to-video model lip-syncs to.
+    pub audio: Option<crate::Audio>,
     /// Flow models: the sigma shift; `None` = the model's default.
     pub flow_shift: Option<f64>,
 }
@@ -161,6 +163,9 @@ impl ImageRequest {
         if self.vae_pixels() > TILED_VAE_PIXELS {
             o.set_bool("vae_tiling.enabled", true)?;
         }
+        if let Some(audio) = self.audio.as_ref().filter(|_| self.video.is_some()) {
+            o.set_audios("ref_audios", std::slice::from_ref(audio))?;
+        }
         if let Some(end) = self.end_frame.as_ref().filter(|_| self.video.is_some()) {
             o.set_image("end_image", end)?;
         }
@@ -200,6 +205,7 @@ mod tests {
             video: None,
             control: None,
             end_frame: None,
+            audio: None,
             flow_shift: None,
         };
         assert!(r.vae_pixels() < TILED_VAE_PIXELS);

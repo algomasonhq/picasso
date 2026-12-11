@@ -328,6 +328,8 @@ fn family_of(repo: &str) -> Option<ModelFamily> {
         F::Wan22T2v14b
     } else if has("wan2.2-i2v-a14b") {
         F::Wan22I2v14b
+    } else if has("wan2.2-s2v") {
+        F::Wan22S2v14b
     } else if has("chroma") {
         F::Chroma
     } else {

@@ -13,6 +13,7 @@ pub(crate) mod painted;
 pub mod playback;
 pub mod png;
 pub mod preview;
+pub mod sound;
 pub mod source;
 mod teardown;
 mod worker;

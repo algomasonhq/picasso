@@ -44,6 +44,10 @@ pub enum ExtraFile {
     Ltx23DistilledConnectors,
     /// LTX-2.3 video VAE.
     Ltx23Vae,
+    /// LTX-2.3 audio VAE: the clip's soundtrack.
+    Ltx23AudioVae,
+    /// Wav2Vec2 Large English: hears the voice (Wan 2.2 S2V).
+    Wav2vec2,
     /// ByT5 Small GlyphXL: reads text to draw (HunyuanVideo 1.5).
     Byt5Glyph,
     /// HunyuanVideo 1.5 VAE.
@@ -136,6 +140,10 @@ pub enum Part {
     HighNoise,
     /// Layers between the text encoder and the model (LTX-2.3).
     EmbeddingsConnectors,
+    /// Reads a voice for speech-to-video (Wan 2.2 S2V).
+    AudioEncoder,
+    /// Decodes a clip's soundtrack (LTX-2.3).
+    AudioVae,
     /// ControlNet: guides the picture by another one's outlines.
     ControlNet,
     /// IP-Adapter: borrows another picture's look (run as a DGL script).
@@ -587,6 +595,39 @@ const LTX23_VAE: ExtraSpec = ExtraSpec {
         "e68d6d8f8a42942ac9b862cc315beb3bc30805a8876c7ad63ba5bf7a2b8e168a",
     ],
     bundle_prefixes: VAE_PREFIXES,
+};
+
+const LTX23_AUDIO_VAE: ExtraSpec = ExtraSpec {
+    label: "LTX-2.3 audio VAE",
+    kind: ResourceKind::Vae,
+    part: Part::AudioVae,
+    download: HfFile::new(
+        "unsloth/LTX-2.3-GGUF",
+        "vae/ltx-2.3-22b-dev_audio_vae.safetensors",
+        "d7711812d9387ce940c2cd5d65a4f5a1e57bf6087cf618d89b56dd3c722c4dea",
+        364_853_140,
+    ),
+    lighter: &[],
+    also_accepted: &[
+        // the distilled repackaging
+        "3cd6a6eb8cb28f5ecc12f1f3126952b2a3d2b0b42ad3270e63cefafafe0d9b57",
+    ],
+    bundle_prefixes: &[],
+};
+
+const WAV2VEC2: ExtraSpec = ExtraSpec {
+    label: "Wav2Vec2 Large English audio encoder",
+    kind: ResourceKind::TextEncoder,
+    part: Part::AudioEncoder,
+    download: HfFile::new(
+        "Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+        "split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors",
+        "f0017a43ea57ef6b3d4866be607844bbd8cada6d30966f7d70044ed0d63d3f9e",
+        630_997_322,
+    ),
+    lighter: &[],
+    also_accepted: &[],
+    bundle_prefixes: &[],
 };
 
 const BYT5_GLYPH: ExtraSpec = ExtraSpec {
@@ -1247,6 +1288,8 @@ impl ExtraFile {
         Self::Ltx23DevConnectors,
         Self::Ltx23DistilledConnectors,
         Self::Ltx23Vae,
+        Self::Ltx23AudioVae,
+        Self::Wav2vec2,
         Self::Byt5Glyph,
         Self::HunyuanVideo15Vae,
         Self::Qwen25Vl7b,
@@ -1313,6 +1356,8 @@ impl ExtraFile {
             Self::Ltx23DevConnectors => &LTX23_DEV_CONNECTORS,
             Self::Ltx23DistilledConnectors => &LTX23_DISTILLED_CONNECTORS,
             Self::Ltx23Vae => &LTX23_VAE,
+            Self::Ltx23AudioVae => &LTX23_AUDIO_VAE,
+            Self::Wav2vec2 => &WAV2VEC2,
             Self::Byt5Glyph => &BYT5_GLYPH,
             Self::HunyuanVideo15Vae => &HUNYUAN_VIDEO_15_VAE,
             Self::Qwen25Vl7b => &QWEN25_VL_7B,

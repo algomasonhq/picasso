@@ -271,6 +271,28 @@ pub fn pick_reference() -> Task<Message> {
     })
 }
 
+/// Asks for the voice a speech-to-video model lip-syncs to.
+pub fn pick_voice() -> Task<Message> {
+    Task::perform(
+        async {
+            let any = if picasso_service::ffmpeg().is_some() {
+                &[
+                    "wav", "mp3", "m4a", "aac", "flac", "ogg", "opus", "mp4", "mov",
+                ][..]
+            } else {
+                &["wav"][..]
+            };
+            rfd::AsyncFileDialog::new()
+                .set_title("Choose a voice recording")
+                .add_filter("Sound", any)
+                .pick_file()
+                .await
+                .map(|f| f.path().to_path_buf())
+        },
+        |v| Message::Tool(Tool::VoiceChosen(v)),
+    )
+}
+
 async fn picture_dialog() -> Option<PathBuf> {
     rfd::AsyncFileDialog::new()
         .set_title("Choose a picture")

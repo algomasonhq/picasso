@@ -41,6 +41,7 @@ pub fn image_request(
         references: Vec::new(),
         video: recipe.video,
         end_frame: None,
+        audio: None,
         control: None,
         flow_shift: family_default(recipe, |d| d.flow_shift),
     };

@@ -188,6 +188,7 @@ impl Service {
             init.mask = None;
             prepared.request.init = Some(init);
             end_frame(recipe, prepared).await?;
+            voice(recipe, prepared).await?;
             return Ok(None);
         }
         if let Some((w, h)) = loaded.size {
@@ -296,6 +297,46 @@ async fn end_frame(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), Servi
     Ok(())
 }
 
+/// Loads the voice a speech-to-video model lip-syncs to, when the recipe
+/// has one and the model takes one; otherwise says why it's left out.
+async fn voice(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), ServiceError> {
+    let family = recipe.checkpoint.as_ref().and_then(|c| c.family);
+    let audio = recipe.input.as_ref().and_then(|i| i.audio.clone());
+    let takes = family.is_some_and(ModelFamily::takes_audio);
+    let Some(audio) = audio else {
+        if takes {
+            prepared.notes.push(
+                "no voice given (input audio): the clip will have no one speaking".to_owned(),
+            );
+        }
+        return Ok(());
+    };
+    if !takes {
+        let what = family.map_or("this model", ModelFamily::label);
+        prepared.notes.push(format!(
+            "{what} doesn't take a voice; the audio is left out"
+        ));
+        return Ok(());
+    }
+    let ffmpeg = crate::generate::sound::ffmpeg();
+    let sound = tokio::task::spawn_blocking(move || {
+        crate::generate::sound::read(&audio, ffmpeg.as_deref())
+    })
+    .await?
+    .map_err(|e| ServiceError::Io(format!("voice: {e}")))?;
+    if let Some(video) = &prepared.request.video {
+        let clip = f64::from(video.frames) / f64::from(video.fps.max(1));
+        if sound.seconds() + 0.05 < clip {
+            prepared.notes.push(format!(
+                "the voice is {:.1} s, the clip {clip:.1} s: the rest is silent",
+                sound.seconds()
+            ));
+        }
+    }
+    prepared.request.audio = Some(sound);
+    Ok(())
+}
+
 /// Loads the guide picture the ControlNet follows, when the recipe asks and
 /// the family has a ControlNet for it; otherwise says why it's left out.
 async fn follow_control(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), ServiceError> {
@@ -393,6 +434,7 @@ fn save_clip(
     clip: &Clip,
     h264: Option<openh264::OpenH264API>,
 ) -> Result<(), ServiceError> {
+    let is_mp4 = h264.is_some();
     let (video, written) = if let Some(h264) = h264 {
         let video = picture.with_extension("mp4");
         let written = mp4::write(&video, clip, h264);
@@ -402,7 +444,33 @@ fn save_clip(
         let written = crate::generate::gif::write(&video, clip);
         (video, written)
     };
-    written.map_err(|e| ServiceError::Io(format!("{}: {e}", video.display())))
+    written.map_err(|e| ServiceError::Io(format!("{}: {e}", video.display())))?;
+    if let Some(audio) = &clip.audio {
+        save_sound(picture, &video, audio, is_mp4)?;
+    }
+    Ok(())
+}
+
+/// A clip's soundtrack: a WAV beside it, and inside the MP4 when ffmpeg is
+/// installed (the WAV then goes).
+fn save_sound(
+    picture: &std::path::Path,
+    video: &std::path::Path,
+    audio: &picasso_engine::Audio,
+    is_mp4: bool,
+) -> Result<(), ServiceError> {
+    use crate::generate::sound;
+    let wav = picture.with_extension("wav");
+    sound::write_wav(&wav, audio).map_err(ServiceError::Io)?;
+    if let Some(ffmpeg) = sound::ffmpeg().filter(|_| is_mp4) {
+        match sound::mux(&ffmpeg, video, &wav) {
+            Ok(()) => {
+                let _ = std::fs::remove_file(&wav);
+            }
+            Err(e) => tracing::warn!("{e}; the sound stays beside it as WAV"),
+        }
+    }
+    Ok(())
 }
 
 /// Seeds above `i64::MAX` keep their low 63 bits; such seeds are rare.

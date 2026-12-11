@@ -174,6 +174,10 @@ pub enum Tool {
     AddReference,
     ReferenceChosen(Option<PathBuf>),
     RemoveReference(usize),
+    /// Video, speech-to-video: ask for the voice recording.
+    PickVoice,
+    VoiceChosen(Option<PathBuf>),
+    RemoveVoice,
     Strength(f32),
     /// Image: keep the picture's outlines, or not.
     KeepOutlines(bool),

@@ -159,6 +159,11 @@ pub struct GenerateArgs {
     /// Video, first-and-last-frame models (Wan 2.2 I2V 14B): the picture the
     /// clip ends on, with `start_image` as the one it starts on.
     pub end_image: Option<String>,
+    /// Video, speech-to-video models (Wan 2.2 S2V 14B): path of a voice
+    /// recording the `start_image` person speaks. WAV always works; MP3, M4A
+    /// and others need ffmpeg installed (`get_info` says whether it is).
+    /// Make `frames` match its length (about seconds × fps).
+    pub audio: Option<String>,
     /// ControlNet: follow this picture's layout (image id or file path).
     /// SD 1.5, SDXL and Z-Image models; `get_capabilities` lists the types
     /// each follows.
@@ -260,8 +265,9 @@ impl GenerateArgs {
                 || !self.mask_shapes.is_empty()
                 || self.extend.is_some()
                 || self.end_image.is_some()
+                || self.audio.is_some()
             {
-                anyhow::bail!("mask, mask_shapes, extend and end_image need a start_image");
+                anyhow::bail!("mask, mask_shapes, extend, end_image and audio need a start_image");
             }
             return Ok(None);
         };
@@ -287,6 +293,7 @@ impl GenerateArgs {
             invert: self.mask_invert,
             feather: self.mask_feather,
             end: self.end_image.as_deref().map(image_path),
+            audio: self.audio.as_deref().map(PathBuf::from),
         }))
     }
 }

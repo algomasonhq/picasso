@@ -268,6 +268,7 @@ impl Overrides {
             invert: self.mask_invert,
             feather: self.mask_feather,
             end: None,
+            audio: None,
         })
     }
 }

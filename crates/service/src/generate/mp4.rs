@@ -101,7 +101,16 @@ mod tests {
             .collect();
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("clip.mp4");
-        write(&path, &Clip { frames, fps: 8 }, h264).unwrap();
+        write(
+            &path,
+            &Clip {
+                frames,
+                fps: 8,
+                audio: None,
+            },
+            h264,
+        )
+        .unwrap();
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(&bytes[4..8], b"ftyp");
         assert!(bytes.windows(4).any(|w| w == b"moov"));
@@ -129,6 +138,15 @@ mod tests {
             .collect();
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("noise.mp4");
-        write(&path, &Clip { frames, fps: 16 }, h264).unwrap();
+        write(
+            &path,
+            &Clip {
+                frames,
+                fps: 16,
+                audio: None,
+            },
+            h264,
+        )
+        .unwrap();
     }
 }

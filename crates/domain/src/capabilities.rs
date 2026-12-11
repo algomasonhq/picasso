@@ -680,6 +680,17 @@ const WAN22_I2V_14B: Capabilities = Capabilities {
     ..WAN22_T2V_14B
 };
 
+/// Wan 2.2 S2V 14B: a speaker picture talks to a voice, 16 fps.
+const WAN22_S2V_14B: Capabilities = Capabilities {
+    extra_files: &[ExtraFile::Umt5Xxl, ExtraFile::Wan21Vae, ExtraFile::Wav2vec2],
+    defaults: Defaults {
+        cfg: Some(4.5),
+        flow_shift: Some(3.0),
+        ..WAN22_T2V_14B.defaults
+    },
+    ..WAN22_T2V_14B
+};
+
 /// Wan 2.2 VACE-Fun A14B: VACE with two experts.
 const WAN22_VACE_FUN_14B: Capabilities = Capabilities {
     extra_files: &[
@@ -718,6 +729,7 @@ const LTX23: Capabilities = Capabilities {
         ExtraFile::Gemma3_12b,
         ExtraFile::Ltx23DevConnectors,
         ExtraFile::Ltx23Vae,
+        ExtraFile::Ltx23AudioVae,
     ],
     defaults: Defaults {
         steps: 20,
@@ -738,6 +750,7 @@ const LTX23_DISTILLED: Capabilities = Capabilities {
         ExtraFile::Gemma3_12b,
         ExtraFile::Ltx23DistilledConnectors,
         ExtraFile::Ltx23Vae,
+        ExtraFile::Ltx23AudioVae,
     ],
     defaults: Defaults {
         steps: 8,
@@ -788,7 +801,11 @@ impl ModelFamily {
     pub const fn needs_start(self) -> bool {
         matches!(
             self,
-            Self::Wan21I2v | Self::Wan22I2v14b | Self::Wan21Flf2v | Self::HunyuanVideo15I2v
+            Self::Wan21I2v
+                | Self::Wan22I2v14b
+                | Self::Wan22S2v14b
+                | Self::Wan21Flf2v
+                | Self::HunyuanVideo15I2v
         )
     }
 
@@ -799,6 +816,12 @@ impl ModelFamily {
             self,
             Self::Wan22I2v14b | Self::Wan21Flf2v | Self::Ltx23 | Self::Ltx23Distilled
         )
+    }
+
+    /// Whether the model is driven by a voice (speech to video).
+    #[must_use]
+    pub const fn takes_audio(self) -> bool {
+        matches!(self, Self::Wan22S2v14b)
     }
 
     /// The tiny decoder that draws sharp previews for this family's latents,
@@ -848,6 +871,7 @@ impl ModelFamily {
             Self::Wan21I2v => WAN21_I2V,
             Self::Wan22T2v14b => WAN22_T2V_14B,
             Self::Wan22I2v14b => WAN22_I2V_14B,
+            Self::Wan22S2v14b => WAN22_S2V_14B,
             Self::Wan22VaceFun14b => WAN22_VACE_FUN_14B,
             Self::Wan21Flf2v => WAN21_FLF2V,
             Self::Flux2Dev => FLUX2_DEV,

@@ -86,6 +86,8 @@ pub struct Start {
     pub mask: Option<Mask>,
     /// Outpaint: pixels to add.
     pub extend: Extend,
+    /// Video, speech-to-video: the voice the picture speaks.
+    pub voice: Option<PathBuf>,
 }
 
 /// What the Image tab does with its picture.
@@ -222,6 +224,7 @@ impl App {
             use_as: UseAs::Start,
             mask: (self.tab == Tab::Inpaint).then(|| Mask::new(width, height)),
             extend: Extend::default(),
+            voice: None,
         });
         Task::none()
     }

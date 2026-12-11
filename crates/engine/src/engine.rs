@@ -42,6 +42,8 @@ pub struct Generated {
 pub struct Clip {
     pub frames: Vec<Image>,
     pub fps: u32,
+    /// The soundtrack, from models that make sound.
+    pub audio: Option<crate::Audio>,
 }
 
 /// Stops the engine's running generation from another thread.
@@ -86,8 +88,8 @@ impl Engine {
             on_progress(&p);
         };
         let (images, clip) = if request.video.is_some() {
-            let (frames, fps) = context.generate_video(&image_options, progress)?;
-            (frames.clone(), Some(Clip { frames, fps }))
+            let (frames, fps, audio) = context.generate_video(&image_options, progress)?;
+            (frames.clone(), Some(Clip { frames, fps, audio }))
         } else {
             (context.generate(&image_options, tae, progress)?, None)
         };

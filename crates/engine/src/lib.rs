@@ -2,6 +2,7 @@
 //!
 //! All `unsafe` code lives in `ffi`; the rest is plain Rust.
 
+mod audio;
 mod backend;
 mod catalog;
 mod engine;
@@ -13,6 +14,7 @@ mod probe;
 mod request;
 mod setup;
 
+pub use audio::Audio;
 pub use backend::{BACKEND, DRIVER_HINT};
 pub use catalog::{Builtin, Param, builtin, builtins};
 pub use engine::{Canceller, Clip, Engine, Generated};

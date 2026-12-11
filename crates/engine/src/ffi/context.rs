@@ -9,6 +9,7 @@ use picasso_sdcpp_sys as sys;
 use super::options::Options;
 use super::progress::{Progress, Sink, previews, trampoline};
 use super::status::check;
+use crate::audio::Audio;
 use crate::error::EngineError;
 use crate::image::Image;
 
@@ -92,12 +93,13 @@ impl Context {
             .images()
     }
 
-    /// Generates the clip the (video) options describe: its frames and speed.
+    /// Generates the clip the (video) options describe: its frames, speed
+    /// and soundtrack (models that make sound).
     pub fn generate_video(
         &mut self,
         options: &Options,
         on_progress: impl FnMut(Progress),
-    ) -> Result<(Vec<Image>, u32), EngineError> {
+    ) -> Result<(Vec<Image>, u32, Option<Audio>), EngineError> {
         self.run(options, on_progress, Kind::Video)?.video()
     }
 
@@ -194,8 +196,8 @@ enum Kind {
 pub(super) struct OwnedResult(pub(super) *mut sys::sd_result_t);
 
 impl OwnedResult {
-    /// The clip's frames (RGB) and frames per second.
-    fn video(&self) -> Result<(Vec<Image>, u32), EngineError> {
+    /// The clip's frames (RGB), frames per second and sound.
+    fn video(&self) -> Result<(Vec<Image>, u32, Option<Audio>), EngineError> {
         if self.0.is_null() {
             return Err(EngineError::BadResult("no result".into()));
         }
@@ -242,7 +244,8 @@ impl OwnedResult {
                 pixels: pixels.to_vec(),
             })
             .collect();
-        Ok((images, u32::try_from(video.fps).unwrap_or(0)))
+        let audio = audio(&video.audio)?;
+        Ok((images, u32::try_from(video.fps).unwrap_or(0), audio))
     }
 
     pub(super) fn images(&self) -> Result<Vec<Image>, EngineError> {
@@ -307,4 +310,45 @@ impl Drop for OwnedResult {
         // SAFETY: NULL or an owned result, freed once.
         unsafe { sys::sd_result_free(self.0) };
     }
+}
+
+/// A result's sound: F32 `[channels, samples]`; `None` when there is none.
+fn audio(audio: &sys::sd_audio_t) -> Result<Option<Audio>, EngineError> {
+    let tensor = audio.data;
+    if tensor.is_null() {
+        return Ok(None);
+    }
+    // SAFETY: non-null tensor owned by the result, alive for this call.
+    let (kind, rank) = unsafe { (sys::sd_tensor_type(tensor), sys::sd_tensor_rank(tensor)) };
+    if kind != sys::SD_TENSOR_F32.cast_signed() || rank != 2 {
+        return Err(EngineError::BadResult(format!(
+            "audio tensor type {kind}, rank {rank}"
+        )));
+    }
+    // SAFETY: axes < rank.
+    let [channels, samples] = unsafe { [0, 1].map(|axis| sys::sd_tensor_dim(tensor, axis)) }
+        .map(|d| usize::try_from(d).unwrap_or(0));
+    if channels == 0 || samples == 0 {
+        return Ok(None);
+    }
+    // SAFETY: valid tensor.
+    let (data, bytes) = unsafe {
+        (
+            sys::sd_tensor_data(tensor),
+            sys::sd_tensor_byte_size(tensor),
+        )
+    };
+    let count = channels * samples;
+    if data.is_null() || bytes != count * std::mem::size_of::<f32>() || data.align_offset(4) != 0 {
+        return Err(EngineError::BadResult(format!(
+            "audio {channels}x{samples}, {bytes} bytes"
+        )));
+    }
+    // SAFETY: `data` points to `count` aligned f32 values owned by the result.
+    let all = unsafe { std::slice::from_raw_parts(data.cast::<f32>(), count) };
+    Ok(Some(Audio {
+        sample_rate: audio.sample_rate,
+        channels: u16::try_from(channels).unwrap_or(1),
+        samples: all.to_vec(),
+    }))
 }
