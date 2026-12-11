@@ -47,6 +47,8 @@ pub struct Mask {
     step: u32,
     live: Option<Live>,
     undo: Vec<GrayImage>,
+    /// Keep the painted area and repaint everything else.
+    pub keep_painted: bool,
 }
 
 impl Mask {
@@ -64,6 +66,7 @@ impl Mask {
             step,
             live: None,
             undo: Vec::new(),
+            keep_painted: false,
         }
     }
 

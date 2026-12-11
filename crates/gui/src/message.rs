@@ -178,6 +178,8 @@ pub enum Tool {
     Seconds(f32),
     BrushSize(f32),
     Erase(bool),
+    /// Inpaint: keep the painted area and repaint the rest.
+    KeepPainted(bool),
     MaskStroke(Brush),
     MaskUndo,
     MaskClear,

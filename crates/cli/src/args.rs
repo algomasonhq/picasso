@@ -4,7 +4,8 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 use picasso_service::domain::{
-    Extend, InputImage, Look, Outlines, Person, ResourceKind, Rng, Sampler, Scheduler, Size,
+    Extend, InputImage, Look, MaskShape, Outlines, Person, ResourceKind, Rng, Sampler, Scheduler,
+    Size,
 };
 use picasso_service::{RecipeChanges, SeedChoice};
 
@@ -172,6 +173,18 @@ pub struct Overrides {
     /// Inpaint: repaint only where this black-and-white picture is white.
     #[arg(long, value_name = "IMAGE", requires = "input")]
     pub mask: Option<PathBuf>,
+    /// Inpaint an area described instead of painted (repeatable, added
+    /// together): box:X,Y,W,H or ellipse:X,Y,W,H as shares 0–1 of the
+    /// picture, or a side: left, right:0.3, top half, bottom third.
+    #[arg(long, value_name = "SHAPE", requires = "input")]
+    pub mask_shape: Vec<MaskShape>,
+    /// Inpaint everything except the mask.
+    #[arg(long, requires = "input")]
+    pub mask_invert: bool,
+    /// Width in pixels of the band where the new picture fades into the old
+    /// (default: from the mask's size).
+    #[arg(long, value_name = "PIXELS", requires = "input")]
+    pub mask_feather: Option<u32>,
     /// Edit models: another picture the prompt can refer to (repeatable).
     #[arg(long, value_name = "IMAGE", requires = "input")]
     pub reference: Vec<PathBuf>,
@@ -245,6 +258,9 @@ impl Overrides {
             mask: self.mask.clone(),
             extend: self.extend,
             references: self.reference.clone(),
+            shapes: self.mask_shape.clone(),
+            invert: self.mask_invert,
+            feather: self.mask_feather,
         })
     }
 }

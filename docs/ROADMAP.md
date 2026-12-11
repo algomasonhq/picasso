@@ -147,7 +147,8 @@ Worked in order; each item is ticked with how it was verified. Later, not in thi
 
 - [x] 1. Inpaint/outpaint: pixels outside the mask stay byte-identical, seams blend, outpaint matches the edges; before/after slider in the viewer.
   - Big pictures inpaint a render-sized window at full detail; the model repaints a band around the mask and the result fades across it. Verified on the GPU (SDXL, CLI): beyond the band 0 pixels changed at 1024² and 2048²; outpaint keeps the first 960 of 1024 columns exact and continues the room. Viewer: results of a start picture show a draggable before/after divider (wheel zoom, drag pan, double click fit/1:1); checked headless with a real brush-painted inpaint rendered on the GPU.
-- [ ] 2. Masks the MCP can make: box, ellipse, sides ("left half"), feather, invert.
+- [x] 2. Masks the MCP can make: box, ellipse, sides ("left half"), feather, invert.
+  - `generate` takes `mask_shapes` (box, ellipse, left/right/top/bottom with amount), `mask_invert`, `mask_feather`; new `preview_mask` tool shows the mask in red with the share covered; CLI `--mask-shape/--mask-invert/--mask-feather`; GUI "Keep painted" toggle. Verified through the HTTP MCP server on the GPU (SDXL): inverted ellipse kept the chair (no change inside 0.8 of its radius) on a new beach terrace; "left 0.3" drew a bookshelf, 0 pixels changed beyond x=380 of 1024; GUI keep-painted render checked headless.
 - [ ] 3. ControlNet: every ControlNet sd.cpp supports, all controllable over MCP; canny made in-app; depth/pose take a ready-made map.
 - [ ] 4. MCP jobs: long renders return a job id; status, wait, cancel, list.
 - [ ] 5. Model browser: search/filter Civitai + Hugging Face by type, family and base model; download from the GUI and MCP; check it fits the current model; gated-model and license messages.

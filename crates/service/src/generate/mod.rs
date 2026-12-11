@@ -8,6 +8,7 @@ mod history;
 mod inputs;
 pub(crate) mod mp4;
 mod output;
+pub(crate) mod painted;
 pub mod png;
 pub mod preview;
 pub mod source;

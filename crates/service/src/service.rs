@@ -377,6 +377,28 @@ impl Service {
             .map_err(|e| ServiceError::Io(format!("{}: {e}", path.display())))
     }
 
+    /// The start picture with where `input` repaints tinted red, as a JPEG no
+    /// larger than `max_side`, and the share of the picture repainted.
+    ///
+    /// # Errors
+    /// The picture or mask file can't be read, or there is no mask.
+    pub async fn mask_preview(
+        &self,
+        input: &picasso_domain::InputImage,
+        max_side: u32,
+    ) -> Result<(Vec<u8>, f64), ServiceError> {
+        let input = input.clone();
+        tokio::task::spawn_blocking(move || {
+            let picture = crate::generate::source::read(&input.path)?.to_rgb8();
+            let (w, h) = picture.dimensions();
+            let mask = crate::generate::painted::mask(&input, w, h)?
+                .ok_or_else(|| "give mask, mask_shapes or both".to_owned())?;
+            preview::masked(&picture, &mask, max_side).map_err(|e| e.to_string())
+        })
+        .await?
+        .map_err(ServiceError::Io)
+    }
+
     /// The centre of an image cut to `aspect` (width, height), as a JPEG no
     /// larger than `max_side`: for tiles that show the whole thumbnail.
     pub async fn thumbnail(

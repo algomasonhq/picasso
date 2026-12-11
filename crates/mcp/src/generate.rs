@@ -17,7 +17,7 @@ use crate::progress::Reporter;
 use crate::server::{PicassoMcp, json};
 
 /// Longest preview side: about what vision models look at anyway.
-const PREVIEW_SIDE: u32 = 1568;
+pub const PREVIEW_SIDE: u32 = 1568;
 /// Most images per call.
 const MAX_COUNT: u32 = 8;
 

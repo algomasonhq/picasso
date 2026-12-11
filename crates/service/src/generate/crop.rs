@@ -81,14 +81,24 @@ fn span(start: u32, len: u32, pad: u32, least: u32, limit: u32) -> (u32, u32) {
 
 /// The longer side of the box around `mask`'s non-zero pixels, if any.
 pub fn longest_side(mask: &GrayImage) -> Option<u32> {
-    changed_box(mask).map(|(x0, y0, x1, y1)| (x1 - x0).max(y1 - y0) + 1)
+    boxed(mask, true).map(|(x0, y0, x1, y1)| (x1 - x0).max(y1 - y0) + 1)
+}
+
+/// The longer side of the box around `mask`'s zero (kept) pixels, if any.
+pub fn longest_kept_side(mask: &GrayImage) -> Option<u32> {
+    boxed(mask, false).map(|(x0, y0, x1, y1)| (x1 - x0).max(y1 - y0) + 1)
 }
 
 /// The smallest box holding every non-zero pixel, inclusive.
 fn changed_box(mask: &GrayImage) -> Option<(u32, u32, u32, u32)> {
+    boxed(mask, true)
+}
+
+/// The smallest box holding every pixel that is non-zero (`set`) or zero.
+fn boxed(mask: &GrayImage, set: bool) -> Option<(u32, u32, u32, u32)> {
     let mut found: Option<(u32, u32, u32, u32)> = None;
     for (x, y, p) in mask.enumerate_pixels() {
-        if p.0[0] == 0 {
+        if (p.0[0] != 0) != set {
             continue;
         }
         found = Some(match found {

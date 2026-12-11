@@ -23,6 +23,28 @@ pub fn thumbnail(path: &Path, aspect: (u32, u32), max_side: u32) -> io::Result<V
     encode(&rgb, width, height, max_side)
 }
 
+/// `rgb` with `mask` (255 = repaint, same size) tinted red, as a JPEG no
+/// larger than `max_side`, and the share of the picture the mask covers.
+pub fn masked(
+    rgb: &image::RgbImage,
+    mask: &image::GrayImage,
+    max_side: u32,
+) -> io::Result<(Vec<u8>, f64)> {
+    let mut tinted = rgb.clone();
+    let mut covered = 0u64;
+    for (px, m) in tinted.pixels_mut().zip(mask.pixels()) {
+        if m.0[0] > 127 {
+            covered += 1;
+            let [r, g, b] = px.0;
+            px.0 = [r.midpoint(255), g / 2, b / 2];
+        }
+    }
+    let (w, h) = tinted.dimensions();
+    #[allow(clippy::cast_precision_loss)] // pixel counts
+    let share = covered as f64 / (f64::from(w) * f64::from(h)).max(1.0);
+    Ok((encode(tinted.as_raw(), w, h, max_side)?, share))
+}
+
 fn encode(rgb: &[u8], width: u32, height: u32, max_side: u32) -> io::Result<Vec<u8>> {
     let (rgb, width, height) = shrink(rgb, width, height, max_side.max(1));
     let side = |n: u32| u16::try_from(n).map_err(|_| invalid("image too large for JPEG"));

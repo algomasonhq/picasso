@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use picasso_service::domain::{
-    Extend, InputImage, Look, Outlines, Person, Recipe, ResourceKind, Sampler, Scheduler, Size,
-    validate,
+    Extend, InputImage, Look, MaskShape, Outlines, Person, Recipe, ResourceKind, Sampler,
+    Scheduler, Side, Size, validate,
 };
 use picasso_service::{RecipeChanges, SeedChoice};
 use schemars::JsonSchema;
@@ -136,6 +136,19 @@ pub struct GenerateArgs {
     pub strength: Option<f64>,
     /// Inpaint: path of a black-and-white picture, white where to repaint.
     pub mask: Option<String>,
+    /// Inpaint areas described by shapes (added together, and to `mask`).
+    /// Check them first with `preview_mask`.
+    #[serde(default)]
+    pub mask_shapes: Vec<MaskShapeArg>,
+    /// Inpaint everything except the mask (e.g. a new background around a
+    /// subject).
+    #[serde(default)]
+    pub mask_invert: bool,
+    /// Width in pixels of the band, just outside the mask, that is redrawn so
+    /// the new picture fades into the old (default: from the mask's size,
+    /// 8–64). Larger = softer seam; small (e.g. 8) keeps a kept subject's
+    /// edge exact.
+    pub mask_feather: Option<u32>,
     /// Outpaint: pixels to add around the start image, "256" (every side) or
     /// "LEFT,RIGHT,TOP,BOTTOM".
     pub extend: Option<String>,
@@ -206,11 +219,12 @@ impl GenerateArgs {
 
     fn input(&self, image_path: &impl Fn(&str) -> PathBuf) -> anyhow::Result<Option<InputImage>> {
         let Some(start) = &self.start_image else {
-            if self.mask.is_some() || self.extend.is_some() {
-                anyhow::bail!("mask and extend need a start_image");
+            if self.mask.is_some() || !self.mask_shapes.is_empty() || self.extend.is_some() {
+                anyhow::bail!("mask, mask_shapes and extend need a start_image");
             }
             return Ok(None);
         };
+        let shapes = shapes(&self.mask_shapes)?;
         let extend = self
             .extend
             .as_deref()
@@ -228,8 +242,108 @@ impl GenerateArgs {
             mask: self.mask.as_deref().map(PathBuf::from),
             extend,
             references: self.references.iter().map(|r| image_path(r)).collect(),
+            shapes,
+            invert: self.mask_invert,
+            feather: self.mask_feather,
         }))
     }
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct PreviewMaskArgs {
+    /// The picture to inpaint: an image id from `history`/`generate`, or a file path.
+    pub start_image: String,
+    /// Path of a black-and-white picture, white where to repaint.
+    pub mask: Option<String>,
+    /// Areas to repaint (as in `generate`).
+    #[serde(default)]
+    pub mask_shapes: Vec<MaskShapeArg>,
+    /// Repaint everything except the mask.
+    #[serde(default)]
+    pub mask_invert: bool,
+}
+
+impl PreviewMaskArgs {
+    /// The start picture and mask as a recipe input.
+    pub fn input(&self, image_path: impl Fn(&str) -> PathBuf) -> anyhow::Result<InputImage> {
+        Ok(InputImage {
+            path: image_path(&self.start_image),
+            mask: self.mask.as_deref().map(PathBuf::from),
+            shapes: shapes(&self.mask_shapes)?,
+            invert: self.mask_invert,
+            ..InputImage::default()
+        })
+    }
+}
+
+/// An area to repaint, as a share of the picture (0–1 from its top-left
+/// corner). Boxes and ellipses take x, y, width, height; sides take amount.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct MaskShapeArg {
+    /// "box", "ellipse" (inside its box), or a side: "left", "right", "top",
+    /// "bottom".
+    pub shape: String,
+    /// Box/ellipse: left edge, 0–1 of the width.
+    pub x: Option<f64>,
+    /// Box/ellipse: top edge, 0–1 of the height.
+    pub y: Option<f64>,
+    /// Box/ellipse: width, 0–1 of the picture's width.
+    pub width: Option<f64>,
+    /// Box/ellipse: height, 0–1 of the picture's height.
+    pub height: Option<f64>,
+    /// Side: how deep the strip reaches, 0–1 (default 0.5: "left half").
+    pub amount: Option<f64>,
+}
+
+impl MaskShapeArg {
+    fn shape(&self) -> anyhow::Result<MaskShape> {
+        let rect = || -> anyhow::Result<(f64, f64, f64, f64)> {
+            match (self.x, self.y, self.width, self.height) {
+                (Some(x), Some(y), Some(w), Some(h)) => Ok((x, y, w, h)),
+                _ => anyhow::bail!("{}: give x, y, width and height (0–1)", self.shape),
+            }
+        };
+        let side = |side| MaskShape::Side {
+            side,
+            amount: self.amount.unwrap_or(0.5),
+        };
+        let shape = match self.shape.trim().to_lowercase().as_str() {
+            "box" | "rectangle" | "rect" => {
+                let (x, y, width, height) = rect()?;
+                MaskShape::Box {
+                    x,
+                    y,
+                    width,
+                    height,
+                }
+            }
+            "ellipse" | "circle" | "oval" => {
+                let (x, y, width, height) = rect()?;
+                MaskShape::Ellipse {
+                    x,
+                    y,
+                    width,
+                    height,
+                }
+            }
+            "left" => side(Side::Left),
+            "right" => side(Side::Right),
+            "top" => side(Side::Top),
+            "bottom" => side(Side::Bottom),
+            other => anyhow::bail!(
+                "mask shape \"{other}\": use box, ellipse, left, right, top or bottom"
+            ),
+        };
+        shape
+            .check()
+            .map_err(|e| anyhow::anyhow!("{}: {e}", self.shape))?;
+        Ok(shape)
+    }
+}
+
+/// The shapes as domain values.
+pub fn shapes(args: &[MaskShapeArg]) -> anyhow::Result<Vec<MaskShape>> {
+    args.iter().map(MaskShapeArg::shape).collect()
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

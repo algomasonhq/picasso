@@ -5,6 +5,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::mask_shape::MaskShape;
+
 use crate::resource::{LoraRef, ModelRef, ResourceKind};
 use crate::sampling::{Rng, Sampler, Scheduler};
 use crate::string_enum::string_enum;
@@ -121,7 +123,7 @@ impl Video {
 }
 
 /// An image to start from instead of noise.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct InputImage {
     /// The start image.
     pub path: PathBuf,
@@ -138,6 +140,25 @@ pub struct InputImage {
     /// picture on her"), after the start image.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<PathBuf>,
+    /// Inpainting: areas to repaint, described rather than painted; added to
+    /// `mask` when both are given.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shapes: Vec<MaskShape>,
+    /// Inpainting: repaint everything except the mask.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub invert: bool,
+    /// Inpainting: how wide, in pixels, the band is where the new picture
+    /// fades into the old; `None` = chosen from the mask's size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feather: Option<u32>,
+}
+
+impl InputImage {
+    /// Whether anything says where to repaint.
+    #[must_use]
+    pub fn masked(&self) -> bool {
+        self.mask.is_some() || !self.shapes.is_empty()
+    }
 }
 
 /// Pixels added around an image.
@@ -210,6 +231,9 @@ impl InputImage {
             mask: None,
             extend: None,
             references: Vec::new(),
+            shapes: Vec::new(),
+            invert: false,
+            feather: None,
         }
     }
 }

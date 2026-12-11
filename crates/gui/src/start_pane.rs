@@ -84,6 +84,11 @@ impl App {
                     mask.brush(brush);
                 }
             }
+            Tool::KeepPainted(on) => {
+                if let Some(mask) = self.start.as_mut().and_then(|s| s.mask.as_mut()) {
+                    mask.keep_painted = on;
+                }
+            }
             Tool::MaskUndo => {
                 if let Some(mask) = self.start.as_mut().and_then(|s| s.mask.as_mut()) {
                     mask.undo();
@@ -168,10 +173,12 @@ impl App {
         let Some(start) = self.start.as_ref().filter(|_| self.tab.uses_start()) else {
             return Ok(recipe);
         };
-        let mask = match start.mask.as_ref().filter(|_| self.tab == Tab::Inpaint) {
+        let painted = start.mask.as_ref().filter(|_| self.tab == Tab::Inpaint);
+        let mask = match painted {
             Some(mask) => Some(self.save_mask(&mask.image)?),
             None => None,
         };
+        let invert = painted.is_some_and(|m| m.keep_painted);
         let extend = (self.tab == Tab::Outpaint).then_some(start.extend);
         let (w, h) = extend.map_or(start.size, |e| e.around(start.size.0, start.size.1));
         let family = recipe.checkpoint.as_ref().and_then(|c| c.family);
@@ -214,6 +221,8 @@ impl App {
             } else {
                 Vec::new()
             },
+            invert,
+            ..InputImage::default()
         });
         Ok(recipe)
     }
@@ -522,6 +531,7 @@ impl App {
 
     fn brush_tools(&self, start: &Start) -> Element<'_, Message> {
         let can_undo = start.mask.as_ref().is_some_and(crate::mask::Mask::can_undo);
+        let keep = start.mask.as_ref().is_some_and(|m| m.keep_painted);
         row![
             button(text("Brush").size(12))
                 .padding([4, 10])
@@ -532,14 +542,22 @@ impl App {
                 .style(style::toggle(self.erase))
                 .on_press(Message::Tool(Tool::Erase(true))),
             widgets::dim("Size").size(12),
-            slider(BRUSH, self.brush, |v| Message::Tool(Tool::BrushSize(v))).width(90),
+            slider(BRUSH, self.brush, |v| Message::Tool(Tool::BrushSize(v))).width(60),
             action(
                 text("Undo").size(12),
                 can_undo.then_some(Message::Tool(Tool::MaskUndo))
             ),
             action(text("Clear").size(12), Some(Message::Tool(Tool::MaskClear))),
+            button(
+                text("Keep painted")
+                    .size(12)
+                    .wrapping(iced::widget::text::Wrapping::None),
+            )
+            .padding([4, 10])
+            .style(style::toggle(keep))
+            .on_press(Message::Tool(Tool::KeepPainted(!keep))),
         ]
-        .spacing(8)
+        .spacing(6)
         .align_y(iced::Center)
         .into()
     }

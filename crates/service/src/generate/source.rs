@@ -44,11 +44,8 @@ pub struct Keep {
 /// Loads a recipe's start picture for a `width`×`height` render.
 pub fn load(input: &InputImage, width: u32, height: u32) -> Result<Source, String> {
     let picture = read(&input.path)?.to_rgb8();
-    let painted = input
-        .mask
-        .as_deref()
-        .map(|p| read_mask(p, picture.width(), picture.height()))
-        .transpose()?;
+    let painted = super::painted::mask(input, picture.width(), picture.height())?;
+    let feather = input.feather;
     let extend = input.extend.filter(|e| !e.is_empty());
     let (base, masks) = match (extend, painted) {
         (Some(e), painted) => {
@@ -56,12 +53,12 @@ pub fn load(input: &InputImage, width: u32, height: u32) -> Result<Source, Strin
             if let Some(p) = painted {
                 let mut placed = GrayImage::new(canvas.width(), canvas.height());
                 image::imageops::overlay(&mut placed, &p, e.left.into(), e.top.into());
-                masks = masks.union(&Masks::painted(placed));
+                masks = masks.union(&Masks::painted(placed, feather));
             }
             (canvas, Some(masks))
         }
         (None, Some(painted)) => {
-            let masks = Masks::painted(painted);
+            let masks = Masks::painted(painted, feather);
             if let Some(region) = crop::region(&masks.blend, (width, height)) {
                 return Ok(masked_area(
                     picture,
@@ -142,14 +139,20 @@ impl Masks {
     /// A painted mask. The model repaints a band around it too, and the
     /// result fades across that band from all new (at the painted edge) to
     /// the kept picture, so the seam is drawn by the model, not cut.
-    fn painted(mask: GrayImage) -> Self {
+    fn painted(mask: GrayImage, feather: Option<u32>) -> Self {
         let Some(longest) = crop::longest_side(&mask) else {
             return Self {
                 blend: mask.clone(),
                 repaint: mask,
             };
         };
-        let band = (f64::from(longest) * SEAM_SHARE).clamp(SEAM_MIN, SEAM_MAX);
+        // A small kept area (a subject kept by an inverted mask) gets a
+        // narrow band, so its edge isn't redrawn.
+        let size = crop::longest_kept_side(&mask).map_or(longest, |kept| kept.min(longest));
+        let band = feather.map_or_else(
+            || (f64::from(size) * SEAM_SHARE).clamp(SEAM_MIN, SEAM_MAX),
+            |f| f64::from(f.max(1)),
+        );
         let distance = euclidean_squared_distance_transform(&mask);
         let fade = |x: u32, y: u32| {
             let d = distance.get_pixel(x, y).0[0].sqrt() / band;
@@ -328,34 +331,12 @@ fn margin_blur(e: Extend) -> f32 {
     (widest as f32 / 4.0).clamp(4.0, 64.0)
 }
 
-fn read(path: &Path) -> Result<image::DynamicImage, String> {
+pub(crate) fn read(path: &Path) -> Result<image::DynamicImage, String> {
     image::ImageReader::open(path)
         .and_then(image::ImageReader::with_guessed_format)
         .map_err(image::ImageError::IoError)
         .and_then(image::ImageReader::decode)
         .map_err(|e| format!("{}: {e}", path.display()))
-}
-
-/// A painted mask at the picture's size: white (or opaque) = repaint.
-fn read_mask(path: &Path, width: u32, height: u32) -> Result<GrayImage, String> {
-    let decoded = read(path)?;
-    let gray = if decoded.color().has_alpha() {
-        let rgba = decoded.to_rgba8();
-        GrayImage::from_fn(rgba.width(), rgba.height(), |x, y| {
-            let p = rgba.get_pixel(x, y).0;
-            Luma([p[3].min(p[0].max(p[1]).max(p[2]))])
-        })
-    } else {
-        decoded.to_luma8()
-    };
-    let sized = resize(&gray, width, height, FilterType::Nearest);
-    Ok(GrayImage::from_fn(width, height, |x, y| {
-        Luma([if sized.get_pixel(x, y).0[0] > 127 {
-            255
-        } else {
-            0
-        }])
-    }))
 }
 
 pub fn to_engine_rgb(rgb: RgbImage) -> Image {
@@ -428,7 +409,7 @@ mod tests {
                 mask.put_pixel(x, y, Luma([255]));
             }
         }
-        let source = from_parts(base.clone(), Some(Masks::painted(mask)), 1.0, 128, 96);
+        let source = from_parts(base.clone(), Some(Masks::painted(mask, None)), 1.0, 128, 96);
         assert_eq!(source.init.image.width, 128);
         assert_eq!(source.init.mask.as_ref().map(|m| m.channels), Some(1));
         let white = Image {

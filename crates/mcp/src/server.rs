@@ -17,7 +17,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::params::{
     CheckpointArgs, DownloadArgs, GenerateArgs, GetRecipeArgs, HistoryArgs, ImportArgs,
-    ListModelsArgs, UpscaleArgs, recipe,
+    ListModelsArgs, PreviewMaskArgs, UpscaleArgs, recipe,
 };
 use crate::progress::Reporter;
 use crate::views;
@@ -28,7 +28,8 @@ download_missing() → generate(). New image: list_models(kind=\"checkpoint\") �
 get_capabilities(checkpoint) → generate(checkpoint, prompt). Then tweak: generate with only \
 the fields to change (prompt, seed=\"random\", loras…) changes the last recipe. Images are \
 saved as PNG with the recipe inside; history() lists them, get_recipe(id) reloads one. \
-Change a picture: generate(start_image=id, strength) redraws it; add mask (inpaint) or extend \
+Change a picture: generate(start_image=id, strength) redraws it; inpaint with mask_shapes \
+(boxes, ellipses, sides, as 0–1 shares; check with preview_mask first) or a mask file, or extend \
 (outpaint). upscale(id) makes it bigger.";
 
 /// One MCP session.
@@ -221,6 +222,27 @@ impl PicassoMcp {
                     .history(args.limit.unwrap_or(10).clamp(1, 100))
                     .await?;
                 Ok(vec![json(&views::history(&items))])
+            }
+            .await,
+        )
+    }
+
+    /// Shows where an inpaint would repaint: the start picture with the mask
+    /// tinted red, and the share of the picture it covers. Check shapes here
+    /// before `generate`.
+    #[tool]
+    async fn preview_mask(&self, Parameters(args): Parameters<PreviewMaskArgs>) -> ToolResult {
+        reply(
+            async {
+                let input = args.input(|p| self.service.image_path(p))?;
+                let (jpeg, share) = self.service.mask_preview(&input, crate::generate::PREVIEW_SIDE).await?;
+                Ok(vec![
+                    ContentBlock::image(
+                        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, jpeg),
+                        "image/jpeg",
+                    ),
+                    json(&serde_json::json!({ "repainted_share": (share * 1000.0).round() / 1000.0 })),
+                ])
             }
             .await,
         )

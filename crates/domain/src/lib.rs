@@ -4,6 +4,7 @@ mod capabilities;
 mod extra_file;
 mod family;
 mod infotext;
+mod mask_shape;
 mod recipe;
 mod recipe_edit;
 mod resource;
@@ -19,6 +20,7 @@ pub use capabilities::{Capabilities, Defaults, Size};
 pub use extra_file::{ExtraFile, ExtraSpec, HfFile, Part};
 pub use family::ModelFamily;
 pub use infotext::{infotext, sampler_label, scheduler_label};
+pub use mask_shape::{MaskShape, Side};
 pub use recipe::{
     Batch, Extend, Hires, InputImage, Look, Outlines, Person, Prompt, RECIPE_VERSION, Recipe,
     RecipeFormatError, Sampling, Source, SourceKind, Tool, Video,
