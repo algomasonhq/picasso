@@ -145,8 +145,8 @@ Civitai search in the model browser · variations (subseeds) · Windows / macOS 
 
 Worked in order; each item is ticked with how it was verified. Later, not in this plan: ADetailer and the depth/pose map extractors.
 
-- [ ] 1. Inpaint/outpaint: pixels outside the mask stay byte-identical, seams blend, outpaint matches the edges; before/after slider in the viewer.
-  - Done so far: big pictures inpaint a render-sized window at full detail; the model repaints a band around the mask and the result fades across it. Verified on the GPU (SDXL): outside the band 0 pixels changed at 1024² and 2048²; outpaint keeps the first 960 of 1024 columns exact.
+- [x] 1. Inpaint/outpaint: pixels outside the mask stay byte-identical, seams blend, outpaint matches the edges; before/after slider in the viewer.
+  - Big pictures inpaint a render-sized window at full detail; the model repaints a band around the mask and the result fades across it. Verified on the GPU (SDXL, CLI): beyond the band 0 pixels changed at 1024² and 2048²; outpaint keeps the first 960 of 1024 columns exact and continues the room. Viewer: results of a start picture show a draggable before/after divider (wheel zoom, drag pan, double click fit/1:1); checked headless with a real brush-painted inpaint rendered on the GPU.
 - [ ] 2. Masks the MCP can make: box, ellipse, sides ("left half"), feather, invert.
 - [ ] 3. ControlNet: every ControlNet sd.cpp supports, all controllable over MCP; canny made in-app; depth/pose take a ready-made map.
 - [ ] 4. MCP jobs: long renders return a job id; status, wait, cancel, list.

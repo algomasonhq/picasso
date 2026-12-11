@@ -120,6 +120,8 @@ pub struct App {
     pub show_history: bool,
     /// The header's Nodes button (a setting, off by default).
     pub show_nodes: bool,
+    /// Results of a start picture show it beside them (a divider to drag).
+    pub compare: bool,
     pub node_editor: crate::nodes::NodeEditor,
     /// Pictures per Generate, and the text of its box.
     pub batch_size: usize,
@@ -175,6 +177,7 @@ impl App {
             render_tab: None,
             show_history: true,
             show_nodes: false,
+            compare: true,
             node_editor: crate::nodes::NodeEditor::default(),
         };
         if let Ok(p) = app.store.load() {
@@ -317,6 +320,10 @@ impl App {
             Tool::WhenDone(on) => self.when_done(on),
             Tool::Tab(tab) => self.switch_tab(tab),
             Tool::SendTo(tab, path) => self.send_to(tab, &path),
+            Tool::Compare(on) => {
+                self.compare = on;
+                Task::none()
+            }
             Tool::BatchSize(_) | Tool::Zoom(_) | Tool::Grid => {
                 self.batch_update(&tool);
                 Task::none()

@@ -11,6 +11,7 @@ use iced::{ContentFit, Element, Length};
 use crate::app::App;
 use crate::message::{Message, Tool};
 use crate::style;
+use crate::viewer::{Before, viewer};
 use crate::widgets::{self, action};
 use crate::workspace::Tab;
 
@@ -31,7 +32,7 @@ impl App {
             if let Some(back) = self.back_to_grid() {
                 pane = pane.push(back);
             }
-            pane = pane.push(image_actions(path, self.tab));
+            pane = pane.push(image_actions(path, self.tab, self.compare_toggle(path)));
         }
         pane.push(self.meta()).into()
     }
@@ -64,15 +65,8 @@ impl App {
             return self.welcome();
         }
         if let Some(path) = &self.shown {
-            let picture = frame(Some(image::Handle::from_path(path)), None, "");
-            return match self.zoomed_click() {
-                Some(back) => button(picture)
-                    .padding(0)
-                    .style(style::ghost)
-                    .on_press(back)
-                    .into(),
-                None => picture,
-            };
+            let before = self.before(path);
+            return look_into(path, before, self.zoomed_click(), None);
         }
         if let Some(original) = &self.original {
             return frame(Some(original.clone()), Some("Original"), "");
@@ -161,6 +155,44 @@ impl App {
         )
     }
 
+    /// The start picture to compare `shown` with, when it was made from it.
+    fn before(&self, shown: &Path) -> Option<Before> {
+        if !self.compare {
+            return None;
+        }
+        self.start_of(shown)
+    }
+
+    fn start_of(&self, shown: &Path) -> Option<Before> {
+        let start = self.start.as_ref().filter(|_| self.tab.uses_start())?;
+        if start.path == shown || self.tab == Tab::Video {
+            return None;
+        }
+        let (w, h) = ::image::image_dimensions(shown).ok()?;
+        let e = start.extend;
+        // An outpaint result holds the picture at its old place, unscaled.
+        let extended = self.tab == Tab::Outpaint && e.around(start.size.0, start.size.1) == (w, h);
+        #[allow(clippy::cast_precision_loss)] // picture sides
+        let place = if extended {
+            iced::Rectangle::new(
+                iced::Point::new(e.left as f32, e.top as f32),
+                iced::Size::new(start.size.0 as f32, start.size.1 as f32),
+            )
+        } else {
+            iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(w as f32, h as f32))
+        };
+        Some(Before {
+            handle: start.handle.clone(),
+            place,
+        })
+    }
+
+    /// "Compare with before" when there is a before to compare with.
+    fn compare_toggle(&self, shown: &Path) -> Option<Message> {
+        self.start_of(shown)?;
+        Some(Message::Tool(Tool::Compare(!self.compare)))
+    }
+
     fn meta(&self) -> Element<'_, Message> {
         let mut lines = Column::new().spacing(2).align_x(iced::Center);
         let line = if self.showing_grid() {
@@ -184,8 +216,42 @@ impl App {
     }
 }
 
+/// A picture in the viewer (zoom, pan, compare), with an optional caption.
+fn look_into<'a>(
+    path: &Path,
+    before: Option<Before>,
+    on_click: Option<Message>,
+    caption: Option<&'a str>,
+) -> Element<'a, Message> {
+    let size = ::image::image_dimensions(path).unwrap_or((1, 1));
+    let picture = viewer(image::Handle::from_path(path), size, before, on_click);
+    let content: Element<'a, Message> = match caption {
+        Some(caption) => stack![picture, badge(caption)].into(),
+        None => picture,
+    };
+    container(content)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(style::frame)
+        .into()
+}
+
+fn badge(caption: &str) -> Element<'_, Message> {
+    container(
+        container(text(caption).size(11))
+            .padding([2, 8])
+            .style(style::badge),
+    )
+    .padding(8)
+    .into()
+}
+
 /// What can be done with the shown image.
-fn image_actions(path: &std::path::Path, here: Tab) -> Element<'_, Message> {
+fn image_actions(
+    path: &std::path::Path,
+    here: Tab,
+    compare: Option<Message>,
+) -> Element<'_, Message> {
     let link = |caption: String, message: Message| {
         button(text(caption).size(12))
             .padding([2, 6])
@@ -203,9 +269,19 @@ fn image_actions(path: &std::path::Path, here: Tab) -> Element<'_, Message> {
             ));
         }
     }
+    let compare = compare.map(|message| {
+        let on = matches!(message, Message::Tool(Tool::Compare(false)));
+        let caption = if on {
+            "Hide before"
+        } else {
+            "Compare with before"
+        };
+        link(caption.to_owned(), message)
+    });
     column![
         row![
             play_link(path),
+            iced::widget::Row::new().extend(compare.map(Element::from)),
             link("Open".to_owned(), Message::OpenImage(path.to_path_buf())),
             link(
                 "Show in folder".to_owned(),
@@ -265,16 +341,7 @@ fn frame<'a>(
                 .height(Length::Fill)
                 .content_fit(ContentFit::Contain);
             match caption {
-                Some(caption) => stack![
-                    picture,
-                    container(
-                        container(text(caption).size(11))
-                            .padding([2, 8])
-                            .style(style::badge)
-                    )
-                    .padding(8),
-                ]
-                .into(),
+                Some(caption) => stack![picture, badge(caption)].into(),
                 None => picture.into(),
             }
         }

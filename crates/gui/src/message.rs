@@ -195,6 +195,8 @@ pub enum Tool {
     Zoom(usize),
     /// Show all the pictures of the batch.
     Grid,
+    /// Show the start picture beside the result, or not.
+    Compare(bool),
 }
 
 /// Ways to give an outpaint more room.

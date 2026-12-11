@@ -19,6 +19,7 @@ mod recipe_panel;
 mod settings;
 mod start_pane;
 mod style;
+mod viewer;
 mod widgets;
 mod workspace;
 
