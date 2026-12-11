@@ -21,5 +21,5 @@ pub use ffi::{Dgl, DglCancel, DglInput, GpuInfo, Progress, gpus};
 pub use from_recipe::image_request;
 pub use image::Image;
 pub use probe::architecture;
-pub use request::{HiresPass, ImageRequest, InitImage, Lora};
+pub use request::{ControlHint, HiresPass, ImageRequest, InitImage, Lora};
 pub use setup::{Checkpoint, Embedding, ModelSetup};

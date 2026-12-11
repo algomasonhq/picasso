@@ -39,7 +39,15 @@ pub fn capabilities(m: &ModelInfo, family: ModelFamily, caps: &Capabilities) -> 
             "vae": caps.vae_choice,
             "embeddings": caps.embeddings,
             "loras": true,
+            "edit": caps.edit,
+            "look": caps.look.is_some(),
+            "person": caps.person.is_some(),
+            "video": caps.video.is_some(),
         },
+        "control_types": caps
+            .control
+            .map(|set| set.kinds().map(|k| json!({"type": k.as_str(), "give": k.hint()})).collect::<Vec<_>>())
+            .unwrap_or_default(),
         "native_sizes": caps.native_sizes.iter().map(ToString::to_string).collect::<Vec<_>>(),
         "defaults": {
             "steps": d.steps,

@@ -104,7 +104,7 @@ pub fn draft(item: &ImageItem, url: Option<&str>) -> Option<Draft> {
         hires,
         input: None,
         video: None,
-        outlines: None,
+        control: None,
         look: None,
         person: None,
     };

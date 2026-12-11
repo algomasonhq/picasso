@@ -4,12 +4,14 @@
 use std::path::PathBuf;
 
 use iced::widget::canvas::{self, Frame, Geometry, Path};
-use iced::widget::{Column, button, checkbox, column, container, image, row, slider, space, text};
+use iced::widget::{
+    Column, button, checkbox, column, container, image, pick_list, row, slider, space, text,
+};
 use iced::{
     Color, ContentFit, Element, Length, Point, Rectangle, Renderer, Size, Task, Theme, mouse,
 };
 use picasso_service::domain::{
-    Extend, InputImage, Look, Outlines, Person, Recipe, Video, size_for,
+    Control, ControlKind, Extend, InputImage, Look, Person, Recipe, Video, size_for,
 };
 use picasso_service::{Upscale, UpscaleMethod};
 
@@ -65,6 +67,11 @@ impl App {
             Tool::KeepOutlines(on) => {
                 if let Some(s) = &mut self.start {
                     s.keep_outlines = on;
+                }
+            }
+            Tool::ControlKind(kind) => {
+                if let Some(s) = &mut self.start {
+                    s.control_kind = kind;
                 }
             }
             Tool::UseAs(use_as) => {
@@ -201,14 +208,27 @@ impl App {
                 recipe.person = Some(Person { images });
                 return Ok(recipe);
             }
+            UseAs::Layout => {
+                recipe.control = Some(Control {
+                    image: start.path.clone(),
+                    kind: start.control_kind,
+                    strength: Control::STRENGTH,
+                });
+                recipe.input = None;
+                (recipe.sampling.width, recipe.sampling.height) = (size.width, size.height);
+                return Ok(recipe);
+            }
             UseAs::Start => {}
         }
         let outlines = self.tab == Tab::Image
             && start.keep_outlines
-            && family.is_some_and(|f| f.capabilities().outlines.is_some());
-        recipe.outlines = outlines.then(|| Outlines {
+            && family
+                .and_then(|f| f.capabilities().control)
+                .is_some_and(|c| c.file(ControlKind::Outlines).is_some());
+        recipe.control = outlines.then(|| Control {
             image: start.path.clone(),
-            strength: Outlines::STRENGTH,
+            kind: ControlKind::Outlines,
+            strength: Control::STRENGTH,
         });
         (recipe.sampling.width, recipe.sampling.height) = (size.width, size.height);
         recipe.input = Some(InputImage {
@@ -234,6 +254,7 @@ impl App {
             _ if self.tab != Tab::Image => UseAs::Start,
             UseAs::Look if caps.look.is_some() => UseAs::Look,
             UseAs::Person if caps.person.is_some() => UseAs::Person,
+            UseAs::Layout if caps.control.is_some() => UseAs::Layout,
             _ => UseAs::Start,
         }
     }
@@ -249,7 +270,7 @@ impl App {
                 .style(style::toggle(use_as == u))
                 .on_press(Message::Tool(Tool::UseAs(u)))
         };
-        if caps.look.is_some() || caps.person.is_some() {
+        if caps.look.is_some() || caps.person.is_some() || caps.control.is_some() {
             let mut r = row![
                 widgets::dim("Use it as").size(12),
                 choice(UseAs::Start, "Starting point")
@@ -262,6 +283,9 @@ impl App {
             if caps.person.is_some() {
                 r = r.push(choice(UseAs::Person, "The person in it"));
             }
+            if caps.control.is_some() {
+                r = r.push(choice(UseAs::Layout, "Its layout"));
+            }
             col = col.push(r).push(
                 widgets::dim(match use_as {
                     UseAs::Start => "Changes this picture; the slider says how much.",
@@ -269,14 +293,33 @@ impl App {
                     UseAs::Person => {
                         "Draws this person into your prompt. Clear, front-facing portraits work best."
                     }
+                    UseAs::Layout => "Draws your prompt following this picture's shapes.",
                 })
                 .size(11),
+            );
+        }
+        if let (UseAs::Layout, Some(set)) = (use_as, caps.control) {
+            let kinds: Vec<ControlKind> = set.kinds().collect();
+            let kind = Some(start.control_kind).filter(|k| kinds.contains(k));
+            col = col.push(
+                row![
+                    widgets::dim("Follow its").size(12),
+                    pick_list(kinds, kind, |k| Message::Tool(Tool::ControlKind(k)))
+                        .text_size(12)
+                        .padding([4, 8]),
+                    widgets::dim(format!("Give {}", start.control_kind.hint())).size(11),
+                ]
+                .spacing(6)
+                .align_y(iced::Center),
             );
         }
         if use_as == UseAs::Person {
             col = col.push(references_row(&start.references, "More photos of them"));
         }
-        if caps.outlines.is_some() && use_as == UseAs::Start {
+        let outlines = caps
+            .control
+            .is_some_and(|c| c.file(ControlKind::Outlines).is_some());
+        if outlines && use_as == UseAs::Start {
             col = col.push(
                 checkbox(start.keep_outlines)
                     .label("Keep the outlines: change as much as you like, the shapes stay")

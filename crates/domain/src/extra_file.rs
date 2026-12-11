@@ -54,10 +54,27 @@ pub enum ExtraFile {
     EsrganPhoto,
     /// RealESRGAN x4plus anime 6B: anime and illustration.
     EsrganAnime,
-    /// ControlNet that follows outlines, SD 1.5.
-    OutlinesSd15,
-    /// ControlNet Union for SDXL (outlines and more).
-    OutlinesSdxl,
+    /// ControlNet 1.1 for SD 1.5, one per kind of guide.
+    ControlSd15Canny,
+    ControlSd15Lineart,
+    ControlSd15Softedge,
+    ControlSd15Scribble,
+    ControlSd15Mlsd,
+    ControlSd15Depth,
+    ControlSd15Openpose,
+    ControlSd15Normal,
+    ControlSd15Seg,
+    ControlSd15Tile,
+    /// ControlNet Union for SDXL (every kind of guide).
+    ControlSdxlUnion,
+    /// Z-Image Turbo Fun ControlNet Union (edges, depth, pose).
+    ControlZImageTurbo,
+    /// Z-Image Turbo Fun ControlNet Tile.
+    ControlZImageTurboTile,
+    /// Z-Image (base) Fun ControlNet Union.
+    ControlZImage,
+    /// Z-Image (base) Fun ControlNet Tile.
+    ControlZImageTile,
     /// IP-Adapter for SD 1.5.
     LookSd15,
     /// IP-Adapter for SDXL (reads pictures with CLIP vision H).
@@ -562,22 +579,170 @@ const MINIMAX_H3_ENCODER: ExtraSpec = ExtraSpec {
     bundle_prefixes: LLM_PREFIXES,
 };
 
-const OUTLINES_SD15: ExtraSpec = ExtraSpec {
-    label: "ControlNet canny (SD 1.5)",
-    kind: ResourceKind::ControlNet,
-    part: Part::ControlNet,
-    download: HfFile::new(
-        "comfyanonymous/ControlNet-v1-1_fp16_safetensors",
-        "control_v11p_sd15_canny_fp16.safetensors",
-        "8932b66e15aae835b3490dbf989f56c253104cee08a88bf21283762f557c9f10",
-        722_601_100,
-    ),
-    lighter: &[],
-    also_accepted: &[],
-    bundle_prefixes: &[],
-};
+/// A ControlNet 1.1 file for SD 1.5 (all 722 MB, from one repository).
+const fn control_sd15(
+    label: &'static str,
+    path: &'static str,
+    sha256: &'static str,
+    size: u64,
+) -> ExtraSpec {
+    ExtraSpec {
+        label,
+        kind: ResourceKind::ControlNet,
+        part: Part::ControlNet,
+        download: HfFile::new(
+            "comfyanonymous/ControlNet-v1-1_fp16_safetensors",
+            path,
+            sha256,
+            size,
+        ),
+        lighter: &[],
+        also_accepted: &[],
+        bundle_prefixes: &[],
+    }
+}
 
-const OUTLINES_SDXL: ExtraSpec = ExtraSpec {
+const CONTROL_SD15_CANNY: ExtraSpec = control_sd15(
+    "ControlNet canny (SD 1.5)",
+    "control_v11p_sd15_canny_fp16.safetensors",
+    "8932b66e15aae835b3490dbf989f56c253104cee08a88bf21283762f557c9f10",
+    722_601_100,
+);
+const CONTROL_SD15_LINEART: ExtraSpec = control_sd15(
+    "ControlNet line art (SD 1.5)",
+    "control_v11p_sd15_lineart_fp16.safetensors",
+    "10559106d1bb8196298b7a81565ede9279295d2b2df15165b9dbe189994def56",
+    722_601_100,
+);
+const CONTROL_SD15_SOFTEDGE: ExtraSpec = control_sd15(
+    "ControlNet soft edge (SD 1.5)",
+    "control_v11p_sd15_softedge_fp16.safetensors",
+    "e78fea5b4599fec2ecd7e3f14b171feb290b88200c95d569ec0ff59a19bc3478",
+    722_601_100,
+);
+const CONTROL_SD15_SCRIBBLE: ExtraSpec = control_sd15(
+    "ControlNet scribble (SD 1.5)",
+    "control_v11p_sd15_scribble_fp16.safetensors",
+    "99edfd25b54c18c0ab19fba8c5618f741aac1f8c3101e7fa62cce925ad87ae68",
+    722_601_100,
+);
+const CONTROL_SD15_MLSD: ExtraSpec = control_sd15(
+    "ControlNet straight lines (SD 1.5)",
+    "control_v11p_sd15_mlsd_fp16.safetensors",
+    "0d689682fcc9341581b788524ab813cda789acdbc16bdbecbd1b9d2221e119b7",
+    722_601_100,
+);
+const CONTROL_SD15_DEPTH: ExtraSpec = control_sd15(
+    "ControlNet depth (SD 1.5)",
+    "control_v11f1p_sd15_depth_fp16.safetensors",
+    "1c4a79aa52fb63f607cb9ff479ea5aa1923b6ceb21267bd14b69bd05d7b617be",
+    722_601_100,
+);
+const CONTROL_SD15_OPENPOSE: ExtraSpec = control_sd15(
+    "ControlNet pose (SD 1.5)",
+    "control_v11p_sd15_openpose_fp16.safetensors",
+    "4003c1da17b0e4ba444e02140e1c0d83bb24b79e4dcfd613c3a554d38f0f89c7",
+    722_601_100,
+);
+const CONTROL_SD15_NORMAL: ExtraSpec = control_sd15(
+    "ControlNet normal map (SD 1.5)",
+    "control_v11p_sd15_normalbae_fp16.safetensors",
+    "79864bfc3a1df58ed35bd92fc8dd1e4d7b85cac424cc427b9049ddc7647cceec",
+    722_601_100,
+);
+const CONTROL_SD15_SEG: ExtraSpec = control_sd15(
+    "ControlNet segmentation (SD 1.5)",
+    "control_v11p_sd15_seg_fp16.safetensors",
+    "acd4dd3df2da2f1f2b9dd00f4504cc0d98b20afb608e25f1789a95c0ccdba14a",
+    722_601_100,
+);
+const CONTROL_SD15_TILE: ExtraSpec = control_sd15(
+    "ControlNet tile (SD 1.5)",
+    "control_v11f1e_sd15_tile_fp16.safetensors",
+    "2f31868eedb243a77932e3c63907a6ba0a2058b6d65b5c27b89ee1b7f618ea33",
+    722_601_104,
+);
+
+/// A Z-Image Fun ControlNet (full, and lite for smaller cards).
+const fn control_z_image(
+    label: &'static str,
+    repo: &'static str,
+    full: (&'static str, &'static str),
+    lite: &'static [HfFile],
+) -> ExtraSpec {
+    ExtraSpec {
+        label,
+        kind: ResourceKind::ControlNet,
+        part: Part::ControlNet,
+        download: HfFile::new(repo, full.0, full.1, 6_712_485_600),
+        lighter: lite,
+        also_accepted: &[],
+        bundle_prefixes: &[],
+    }
+}
+
+const Z_TURBO_REPO: &str = "alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union-2.1";
+const Z_BASE_REPO: &str = "alibaba-pai/Z-Image-Fun-Controlnet-Union-2.1";
+const Z_LITE: u64 = 2_016_627_488;
+
+const CONTROL_Z_IMAGE_TURBO: ExtraSpec = control_z_image(
+    "ControlNet Union (Z-Image Turbo)",
+    Z_TURBO_REPO,
+    (
+        "Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps.safetensors",
+        "d1251cc7bc3486bc61d25c3be498ef394c31c85ddf4ee9137d2e933411f4a689",
+    ),
+    &[HfFile::new(
+        Z_TURBO_REPO,
+        "Z-Image-Turbo-Fun-Controlnet-Union-2.1-lite-2602-8steps.safetensors",
+        "3ea098db9bd145be525c7e2366920b6d76c5ffd46b3d7aa8169bbc943fdaee35",
+        Z_LITE,
+    )],
+);
+const CONTROL_Z_IMAGE_TURBO_TILE: ExtraSpec = control_z_image(
+    "ControlNet tile (Z-Image Turbo)",
+    Z_TURBO_REPO,
+    (
+        "Z-Image-Turbo-Fun-Controlnet-Tile-2.1-2601-8steps.safetensors",
+        "4ca1f20f684be3f0c53b204b2e61a83f1ac28821c8c9a48ea7d8196ce395eb71",
+    ),
+    &[HfFile::new(
+        Z_TURBO_REPO,
+        "Z-Image-Turbo-Fun-Controlnet-Tile-2.1-lite-2601-8steps.safetensors",
+        "880bf452b060abfcbccedee56f8d3dbf8aed2cb0311b599210361b414fc8f2fd",
+        Z_LITE,
+    )],
+);
+const CONTROL_Z_IMAGE: ExtraSpec = control_z_image(
+    "ControlNet Union (Z-Image)",
+    Z_BASE_REPO,
+    (
+        "Z-Image-Fun-Controlnet-Union-2.1.safetensors",
+        "2393b0c58c52a12134f6ffd96ff9b6ea3c80bb233665fb2c3b9aebcee71ae3e4",
+    ),
+    &[HfFile::new(
+        Z_BASE_REPO,
+        "Z-Image-Fun-Controlnet-Union-2.1-lite.safetensors",
+        "3c3e2265d1c301b444e83d668a2d12416b0b6d91cd2d18bc11eec12a7fc335cb",
+        Z_LITE,
+    )],
+);
+const CONTROL_Z_IMAGE_TILE: ExtraSpec = control_z_image(
+    "ControlNet tile (Z-Image)",
+    Z_BASE_REPO,
+    (
+        "Z-Image-Fun-Controlnet-Tile-2.1.safetensors",
+        "ba1f93762c4f2751d5d72ec654e37e147bb20e90c8774ce56719eb3f25f4693e",
+    ),
+    &[HfFile::new(
+        Z_BASE_REPO,
+        "Z-Image-Fun-Controlnet-Tile-2.1-lite.safetensors",
+        "b02f4b93f87096d67e8a2ca648b23908bbcdc4b0261b2c511b75bf20903f7100",
+        Z_LITE,
+    )],
+);
+
+const CONTROL_SDXL_UNION: ExtraSpec = ExtraSpec {
     label: "ControlNet Union (SDXL)",
     kind: ResourceKind::ControlNet,
     part: Part::ControlNet,
@@ -799,8 +964,21 @@ impl ExtraFile {
         Self::EsrganAnime,
         Self::SeedVr2,
         Self::SeedVr2Vae,
-        Self::OutlinesSd15,
-        Self::OutlinesSdxl,
+        Self::ControlSd15Canny,
+        Self::ControlSd15Lineart,
+        Self::ControlSd15Softedge,
+        Self::ControlSd15Scribble,
+        Self::ControlSd15Mlsd,
+        Self::ControlSd15Depth,
+        Self::ControlSd15Openpose,
+        Self::ControlSd15Normal,
+        Self::ControlSd15Seg,
+        Self::ControlSd15Tile,
+        Self::ControlSdxlUnion,
+        Self::ControlZImageTurbo,
+        Self::ControlZImageTurboTile,
+        Self::ControlZImage,
+        Self::ControlZImageTile,
         Self::LookSd15,
         Self::LookSdxl,
         Self::PersonSdxl,
@@ -839,8 +1017,21 @@ impl ExtraFile {
             Self::EsrganPhoto => &ESRGAN_PHOTO,
             Self::EsrganAnime => &ESRGAN_ANIME,
             Self::SeedVr2 => &SEEDVR2,
-            Self::OutlinesSd15 => &OUTLINES_SD15,
-            Self::OutlinesSdxl => &OUTLINES_SDXL,
+            Self::ControlSd15Canny => &CONTROL_SD15_CANNY,
+            Self::ControlSd15Lineart => &CONTROL_SD15_LINEART,
+            Self::ControlSd15Softedge => &CONTROL_SD15_SOFTEDGE,
+            Self::ControlSd15Scribble => &CONTROL_SD15_SCRIBBLE,
+            Self::ControlSd15Mlsd => &CONTROL_SD15_MLSD,
+            Self::ControlSd15Depth => &CONTROL_SD15_DEPTH,
+            Self::ControlSd15Openpose => &CONTROL_SD15_OPENPOSE,
+            Self::ControlSd15Normal => &CONTROL_SD15_NORMAL,
+            Self::ControlSd15Seg => &CONTROL_SD15_SEG,
+            Self::ControlSd15Tile => &CONTROL_SD15_TILE,
+            Self::ControlSdxlUnion => &CONTROL_SDXL_UNION,
+            Self::ControlZImageTurbo => &CONTROL_Z_IMAGE_TURBO,
+            Self::ControlZImageTurboTile => &CONTROL_Z_IMAGE_TURBO_TILE,
+            Self::ControlZImage => &CONTROL_Z_IMAGE,
+            Self::ControlZImageTile => &CONTROL_Z_IMAGE_TILE,
             Self::LookSd15 => &LOOK_SD15,
             Self::LookSdxl => &LOOK_SDXL,
             Self::PersonSdxl => &PERSON_SDXL,

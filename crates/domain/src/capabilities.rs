@@ -1,6 +1,7 @@
 //! What each model family supports. This table decides which recipe fields
 //! exist in every front end (GUI, CLI, MCP).
 
+use crate::control::ControlSet;
 use crate::extra_file::ExtraFile;
 use crate::family::ModelFamily;
 use crate::recipe::Video;
@@ -79,8 +80,8 @@ pub struct Capabilities {
     pub edit: bool,
     /// Video models: the clip a new recipe makes. `None` = pictures.
     pub video: Option<Video>,
-    /// The ControlNet that follows outlines, when the family has one.
-    pub outlines: Option<ExtraFile>,
+    /// The ControlNets that guide a picture's layout, when the family has them.
+    pub control: Option<ControlSet>,
     /// The IP-Adapter that borrows a picture's look, when the family has one.
     pub look: Option<ExtraFile>,
     /// The PhotoMaker that draws a person from portraits, when the family has one.
@@ -103,7 +104,7 @@ const SD1: Capabilities = Capabilities {
     embeddings: true,
     edit: false,
     video: None,
-    outlines: Some(ExtraFile::OutlinesSd15),
+    control: Some(ControlSet::Sd15),
     look: Some(ExtraFile::LookSd15),
     person: None,
     native_sizes: &[
@@ -141,7 +142,7 @@ const SDXL_BUCKETS: &[Size] = &[
 
 const SDXL: Capabilities = Capabilities {
     native_sizes: SDXL_BUCKETS,
-    outlines: Some(ExtraFile::OutlinesSdxl),
+    control: Some(ControlSet::Sdxl),
     look: Some(ExtraFile::LookSdxl),
     person: Some(ExtraFile::PersonSdxl),
     defaults: Defaults {
@@ -162,7 +163,7 @@ const FLUX: Capabilities = Capabilities {
     embeddings: false,
     edit: false,
     video: None,
-    outlines: None,
+    control: None,
     look: None,
     person: None,
     native_sizes: &[
@@ -197,7 +198,7 @@ const LLM_DIT: Capabilities = Capabilities {
     embeddings: false,
     edit: false,
     video: None,
-    outlines: None,
+    control: None,
     look: None,
     person: None,
     native_sizes: &[
@@ -266,6 +267,7 @@ const MOSS_IMAGE: Capabilities = Capabilities {
 
 const Z_IMAGE_TURBO: Capabilities = Capabilities {
     extra_files: &[ExtraFile::Qwen3_4b, ExtraFile::FluxAe],
+    control: Some(ControlSet::ZImageTurbo),
     defaults: Defaults {
         steps: 8,
         cfg: Some(1.0),
@@ -293,6 +295,7 @@ const FLUX2_KLEIN_9B: Capabilities = Capabilities {
 };
 
 const Z_IMAGE: Capabilities = Capabilities {
+    control: Some(ControlSet::ZImage),
     defaults: Defaults {
         steps: 30,
         cfg: Some(4.0),

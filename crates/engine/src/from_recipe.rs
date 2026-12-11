@@ -40,7 +40,7 @@ pub fn image_request(
         init: None,
         references: Vec::new(),
         video: recipe.video,
-        outlines: None,
+        control: None,
     };
     (request, notes)
 }

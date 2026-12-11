@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 use picasso_service::domain::{
-    Extend, InputImage, Look, MaskShape, Outlines, Person, ResourceKind, Rng, Sampler, Scheduler,
-    Size,
+    Control, ControlKind, Extend, InputImage, Look, MaskShape, Person, ResourceKind, Rng, Sampler,
+    Scheduler, Size,
 };
 use picasso_service::{RecipeChanges, SeedChoice};
 
@@ -191,12 +191,17 @@ pub struct Overrides {
     /// Outpaint: add pixels around the picture, e.g. 256 or LEFT,RIGHT,TOP,BOTTOM.
     #[arg(long, value_name = "PIXELS", requires = "input")]
     pub extend: Option<Extend>,
-    /// Keep this picture's outlines (ControlNet; SD 1.5 and SDXL models).
-    #[arg(long, value_name = "IMAGE")]
-    pub outlines: Option<PathBuf>,
-    /// How closely to follow the outlines, 0–1 (default 0.8).
-    #[arg(long, requires = "outlines")]
-    pub outline_strength: Option<f64>,
+    /// Follow this picture's layout (ControlNet; SD 1.5, SDXL, Z-Image).
+    /// With the default --control-type outlines any picture works.
+    #[arg(long, value_name = "IMAGE", alias = "outlines")]
+    pub control: Option<PathBuf>,
+    /// What the control picture shows: outlines (default), lineart,
+    /// softedge, scribble, lines, depth, pose, normal, segment, tile.
+    #[arg(long, value_name = "KIND", requires = "control")]
+    pub control_type: Option<ControlKind>,
+    /// How closely to follow it, 0–1 (default 0.8).
+    #[arg(long, requires = "control", alias = "outline-strength")]
+    pub control_strength: Option<f64>,
     /// Borrow this picture's look: style, colours, subject (IP-Adapter;
     /// SD 1.5 and SDXL models, text to image).
     #[arg(long, value_name = "IMAGE")]
@@ -228,11 +233,12 @@ impl Overrides {
             loras: self.lora.iter().map(|a| lora_arg(a)).collect(),
             remove_loras: self.no_lora.clone(),
             input: self.input_image(),
-            outlines: self.outlines.clone().map(|image| Outlines {
+            control: self.control.clone().map(|image| Control {
                 image,
+                kind: self.control_type.unwrap_or_default(),
                 strength: self
-                    .outline_strength
-                    .unwrap_or(Outlines::STRENGTH)
+                    .control_strength
+                    .unwrap_or(Control::STRENGTH)
                     .clamp(0.0, 1.0),
             }),
             look: self.look.clone().map(|image| Look {

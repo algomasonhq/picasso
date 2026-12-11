@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::control::Control;
 use crate::mask_shape::MaskShape;
 
 use crate::resource::{LoraRef, ModelRef, ResourceKind};
@@ -50,23 +51,15 @@ pub struct Recipe {
     /// Video models: how long a clip to make.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video: Option<Video>,
-    /// Follow another picture's outlines (ControlNet, edge map).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub outlines: Option<Outlines>,
+    /// Follow another picture's layout: outlines, depth, pose, … (ControlNet).
+    #[serde(default, alias = "outlines", skip_serializing_if = "Option::is_none")]
+    pub control: Option<Control>,
     /// Borrow another picture's look (IP-Adapter).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<Look>,
     /// Draw the person in these portraits (PhotoMaker).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub person: Option<Person>,
-}
-
-/// A picture whose outlines the new one keeps.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Outlines {
-    pub image: PathBuf,
-    /// How closely to follow them, 0–1.
-    pub strength: f64,
 }
 
 /// A picture whose look (style, colours, subject) the new one borrows.
@@ -86,11 +79,6 @@ pub struct Person {
 impl Look {
     /// Clearly there, with room for the prompt.
     pub const STRENGTH: f64 = 0.6;
-}
-
-impl Outlines {
-    /// Close, with room for the prompt.
-    pub const STRENGTH: f64 = 0.8;
 }
 
 /// A clip's length and speed.
@@ -467,7 +455,7 @@ pub(crate) mod tests {
             hires: Hires::default(),
             input: None,
             video: None,
-            outlines: None,
+            control: None,
             look: None,
             person: None,
         }

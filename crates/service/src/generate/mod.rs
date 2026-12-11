@@ -1,5 +1,6 @@
 //! Recipe → PNG on the GPU.
 
+pub mod control_map;
 mod crop;
 pub(crate) mod gif;
 mod gpu;

@@ -7,7 +7,7 @@ use iced::widget::image::Handle;
 use iced::widget::{Row, button, container, text};
 use iced::{Element, Length, Task};
 use picasso_service::ResourceStatus;
-use picasso_service::domain::{Extend, InputImage, Recipe};
+use picasso_service::domain::{ControlKind, Extend, InputImage, Recipe};
 
 use crate::app::App;
 use crate::batch::Results;
@@ -78,6 +78,8 @@ pub struct Start {
     pub references: Vec<PathBuf>,
     /// Image: keep the picture's outlines (ControlNet).
     pub keep_outlines: bool,
+    /// Image, used as a layout: what to follow (outlines, depth, pose, …).
+    pub control_kind: ControlKind,
     /// Image: what the picture is for.
     pub use_as: UseAs,
     /// Inpaint: where to repaint.
@@ -96,6 +98,8 @@ pub enum UseAs {
     Look,
     /// Draw the person in it (PhotoMaker).
     Person,
+    /// Draw something new that follows its layout (ControlNet).
+    Layout,
 }
 
 /// One tab's state while another tab is shown.
@@ -214,6 +218,7 @@ impl App {
             strength,
             references: Vec::new(),
             keep_outlines: false,
+            control_kind: ControlKind::default(),
             use_as: UseAs::Start,
             mask: (self.tab == Tab::Inpaint).then(|| Mask::new(width, height)),
             extend: Extend::default(),

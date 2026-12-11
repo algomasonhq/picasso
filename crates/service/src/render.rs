@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use picasso_domain::{ModelFamily, ModelRef, Part, Recipe, ResourceKind, infotext};
-use picasso_engine::{Clip, Generated, Image};
+use picasso_domain::{ControlKind, ModelFamily, ModelRef, Part, Recipe, ResourceKind, infotext};
+use picasso_engine::{Clip, ControlHint, Generated, Image};
 use picasso_library::{Availability, Index, resolve, resolve_extra};
 
 use crate::downloads::Outcome;
@@ -30,7 +30,7 @@ impl Service {
         settle_video(&mut recipe);
         let mut prepared = self.prepare(&recipe, on_scan).await?;
         let keep = self.start_from(&recipe, &mut prepared).await?;
-        follow_outlines(&recipe, &mut prepared).await?;
+        follow_control(&recipe, &mut prepared).await?;
         let mut left_out = Vec::new();
         let mut generated = match guided(&mut recipe, &mut prepared) {
             Some((family, guide)) => {
@@ -268,23 +268,39 @@ impl Service {
     }
 }
 
-/// Loads the edge map the outlines ControlNet follows, when the recipe asks.
-async fn follow_outlines(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), ServiceError> {
-    let Some(outlines) = recipe.outlines.clone() else {
+/// Loads the guide picture the ControlNet follows, when the recipe asks and
+/// the family has a ControlNet for it; otherwise says why it's left out.
+async fn follow_control(recipe: &Recipe, prepared: &mut Prepared) -> Result<(), ServiceError> {
+    let Some(control) = recipe.control.clone() else {
         return Ok(());
     };
     let family = recipe.checkpoint.as_ref().and_then(|c| c.family);
-    if family.is_none_or(|f| f.capabilities().outlines.is_none()) {
-        prepared
-            .notes
-            .push("following outlines works with SD 1.5 and SDXL models; left out".to_owned());
+    let set = family.and_then(|f| f.capabilities().control);
+    let Some(set) = set.filter(|s| s.file(control.kind).is_some()) else {
+        let kinds = set.map_or_else(String::new, |s| {
+            let names: Vec<_> = s.kinds().map(ControlKind::as_str).collect();
+            format!(" (it follows {})", names.join(", "))
+        });
+        let what = family.map_or("this model", ModelFamily::label);
+        prepared.notes.push(format!(
+            "{what} has no {} ControlNet{kinds}; left out",
+            control.kind
+        ));
         return Ok(());
-    }
+    };
     let (w, h) = (recipe.sampling.width, recipe.sampling.height);
-    let edges = tokio::task::spawn_blocking(move || source::outlines(&outlines.image, w, h))
-        .await?
-        .map_err(|e| ServiceError::Io(format!("outlines picture: {e}")))?;
-    prepared.request.outlines = Some((edges, recipe.outlines.as_ref().map_or(1.0, |o| o.strength)));
+    let (image, kind) = (control.image.clone(), control.kind);
+    let (map, note) = tokio::task::spawn_blocking(move || {
+        crate::generate::control_map::control_map(&image, kind, w, h)
+    })
+    .await?
+    .map_err(|e| ServiceError::Io(format!("{kind} picture: {e}")))?;
+    prepared.notes.extend(note);
+    prepared.request.control = Some(ControlHint {
+        image: map,
+        strength: control.strength,
+        kind: set.engine_type(control.kind),
+    });
     Ok(())
 }
 

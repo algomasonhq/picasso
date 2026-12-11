@@ -100,7 +100,10 @@ fn resolve_extras(recipe: &Recipe, index: &Index, refs: &[Resolution]) -> Vec<Re
         return Vec::new();
     };
     let caps = family.capabilities();
-    let outlines = caps.outlines.filter(|_| recipe.outlines.is_some());
+    let control = caps
+        .control
+        .zip(recipe.control.as_ref())
+        .and_then(|(set, c)| set.file(c.kind));
     // Borrowing a look reads the picture with CLIP vision H first.
     let look = caps
         .look
@@ -111,7 +114,7 @@ fn resolve_extras(recipe: &Recipe, index: &Index, refs: &[Resolution]) -> Vec<Re
         .extra_files
         .iter()
         .copied()
-        .chain(outlines)
+        .chain(control)
         .chain(look)
         .chain(caps.person.filter(|_| recipe.person.is_some()))
         .collect();

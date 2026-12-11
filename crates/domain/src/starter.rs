@@ -42,7 +42,7 @@ impl Recipe {
             hires: Hires::default(),
             input: None,
             video: caps.video,
-            outlines: None,
+            control: None,
             look: None,
             person: None,
         }

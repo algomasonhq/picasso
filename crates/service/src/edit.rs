@@ -2,7 +2,7 @@
 //! checkpoint and LoRAs. Shared by the CLI flags and the MCP tools.
 
 use picasso_domain::{
-    InputImage, Look, Outlines, Person, Recipe, ResourceKind, Rng, Sampler, Scheduler, Size,
+    Control, InputImage, Look, Person, Recipe, ResourceKind, Rng, Sampler, Scheduler, Size,
     size_for, validate,
 };
 
@@ -71,8 +71,8 @@ pub struct RecipeChanges {
     pub remove_loras: Vec<String>,
     /// Start from this picture. Without a `size`, the recipe takes its shape.
     pub input: Option<InputImage>,
-    /// Keep this picture's outlines (SD 1.5 and SDXL models).
-    pub outlines: Option<Outlines>,
+    /// Follow this picture's layout: outlines, depth, pose, … (ControlNet).
+    pub control: Option<Control>,
     /// Borrow this picture's look (SD 1.5 and SDXL models).
     pub look: Option<Look>,
     /// Draw the person in these portraits (SDXL models).
@@ -120,8 +120,8 @@ impl Service {
                 fit_to_input(&mut recipe, &mut notes)?;
             }
         }
-        if let Some(outlines) = &changes.outlines {
-            recipe.outlines = Some(outlines.clone());
+        if let Some(control) = &changes.control {
+            recipe.control = Some(control.clone());
         }
         if let Some(look) = &changes.look {
             recipe.look = Some(look.clone());

@@ -208,7 +208,7 @@ mod tests {
             hires: Hires::default(),
             input: None,
             video: None,
-            outlines: None,
+            control: None,
             look: None,
             person: None,
         }

@@ -188,23 +188,6 @@ impl Masks {
 
 /// A picture in memory, changed everywhere by `strength` (no mask).
 /// The picture's outlines as white lines on black, at the render's size:
-/// what an outlines ControlNet follows.
-pub fn outlines(path: &Path, width: u32, height: u32) -> Result<Image, String> {
-    let picture = read(path)?.to_luma8();
-    let sized = resize(&picture, width, height, FilterType::Triangle);
-    let edges = imageproc::edges::canny(&sized, OUTLINE_LOW, OUTLINE_HIGH);
-    let rgb = RgbImage::from_fn(width, height, |x, y| {
-        let v = edges.get_pixel(x, y).0[0];
-        image::Rgb([v, v, v])
-    });
-    Ok(to_engine_rgb(rgb))
-}
-
-/// Canny thresholds (0–255 gradient): the usual A1111 defaults, 100/200,
-/// a little lower to keep softer shapes.
-const OUTLINE_LOW: f32 = 80.0;
-const OUTLINE_HIGH: f32 = 160.0;
-
 pub fn whole(picture: RgbImage, strength: f64, width: u32, height: u32) -> Source {
     from_parts(picture, None, strength, width, height)
 }

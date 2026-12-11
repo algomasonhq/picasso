@@ -69,7 +69,7 @@ pub(crate) fn guided(recipe: &mut Recipe, prepared: &mut Prepared) -> Option<(Mo
         (None, None) => return None,
     };
     let (fits, guide, families) = guide;
-    let plain = recipe.input.is_none() && recipe.outlines.is_none();
+    let plain = recipe.input.is_none() && recipe.control.is_none();
     if !(fits && plain) {
         let name = guide.name();
         prepared.notes.push(if fits {
@@ -254,7 +254,7 @@ mod test_support {
             init: None,
             references: Vec::new(),
             video: None,
-            outlines: None,
+            control: None,
         }
     }
 

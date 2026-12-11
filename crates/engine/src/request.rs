@@ -34,9 +34,17 @@ pub struct ImageRequest {
     pub references: Vec<Image>,
     /// Video models: make a clip of this length instead of a picture.
     pub video: Option<Video>,
-    /// ControlNet: an edge map (RGB, at the request's size) to follow, and
-    /// how closely.
-    pub outlines: Option<(Image, f64)>,
+    /// ControlNet: a guide picture to follow.
+    pub control: Option<ControlHint>,
+}
+
+/// A ControlNet guide: the map (RGB, at the request's size), how closely to
+/// follow it, and sd.cpp's name for what it shows (`canny`, `depth`, …).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ControlHint {
+    pub image: Image,
+    pub strength: f64,
+    pub kind: &'static str,
 }
 
 /// The picture a generation starts from.
@@ -138,10 +146,10 @@ impl ImageRequest {
         if !self.references.is_empty() {
             o.set_images("ref_images", &self.references)?;
         }
-        if let Some((edges, strength)) = &self.outlines {
-            o.set_image("control_image", edges)?;
-            o.set_float("control_strength", *strength)?;
-            o.set_str("control_type", "canny")?;
+        if let Some(control) = &self.control {
+            o.set_image("control_image", &control.image)?;
+            o.set_float("control_strength", control.strength)?;
+            o.set_str("control_type", control.kind)?;
         }
         if self.vae_pixels() > TILED_VAE_PIXELS {
             o.set_bool("vae_tiling.enabled", true)?;
@@ -180,7 +188,7 @@ mod tests {
             init: None,
             references: Vec::new(),
             video: None,
-            outlines: None,
+            control: None,
         };
         assert!(r.vae_pixels() < TILED_VAE_PIXELS);
         r.hires = Some(HiresPass {

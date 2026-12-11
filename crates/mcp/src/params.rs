@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use picasso_service::domain::{
-    Extend, InputImage, Look, MaskShape, Outlines, Person, Recipe, ResourceKind, Sampler,
-    Scheduler, Side, Size, validate,
+    Control, ControlKind, Extend, InputImage, Look, MaskShape, Person, Recipe, ResourceKind,
+    Sampler, Scheduler, Side, Size, validate,
 };
 use picasso_service::{RecipeChanges, SeedChoice};
 use schemars::JsonSchema;
@@ -156,11 +156,20 @@ pub struct GenerateArgs {
     /// to, after `start_image`; image ids or file paths.
     #[serde(default)]
     pub references: Vec<String>,
-    /// Keep the outlines of this picture (image id or file path); works with
-    /// SD 1.5 and SDXL models.
-    pub outlines: Option<String>,
-    /// How closely to follow the outlines, 0–1 (default 0.8).
-    pub outline_strength: Option<f64>,
+    /// ControlNet: follow this picture's layout (image id or file path).
+    /// SD 1.5, SDXL and Z-Image models; `get_capabilities` lists the types
+    /// each follows.
+    #[serde(alias = "outlines")]
+    pub control_image: Option<String>,
+    /// What `control_image` shows: "outlines" (default: any picture, edges
+    /// are found for you), "tile" (any picture, redrawn with new detail), or
+    /// a ready-made map: "depth" (near = bright), "pose" (OpenPose
+    /// skeleton), "lineart", "scribble", "softedge", "lines" (MLSD),
+    /// "normal", "segment". Dark-on-light drawings are inverted for you.
+    pub control_type: Option<String>,
+    /// How closely to follow it, 0–1 (default 0.8).
+    #[serde(alias = "outline_strength")]
+    pub control_strength: Option<f64>,
     /// Borrow this picture's look: style, colours, subject (image id or file
     /// path); SD 1.5 and SDXL models, text to image.
     pub look: Option<String>,
@@ -200,13 +209,7 @@ impl GenerateArgs {
                 .collect(),
             remove_loras: self.remove_loras.clone(),
             input: self.input(&image_path)?,
-            outlines: self.outlines.as_deref().map(|o| Outlines {
-                image: image_path(o),
-                strength: self
-                    .outline_strength
-                    .unwrap_or(Outlines::STRENGTH)
-                    .clamp(0.0, 1.0),
-            }),
+            control: self.control(&image_path)?,
             look: self.look.as_deref().map(|l| Look {
                 image: image_path(l),
                 strength: self.look_strength.unwrap_or(Look::STRENGTH).clamp(0.0, 1.0),
@@ -215,6 +218,29 @@ impl GenerateArgs {
                 images: self.person.iter().map(|p| image_path(p)).collect(),
             }),
         })
+    }
+
+    fn control(&self, image_path: &impl Fn(&str) -> PathBuf) -> anyhow::Result<Option<Control>> {
+        let Some(image) = &self.control_image else {
+            if self.control_type.is_some() {
+                anyhow::bail!("control_type needs a control_image");
+            }
+            return Ok(None);
+        };
+        let kind = self
+            .control_type
+            .as_deref()
+            .map(|k| control_kind(k.trim()))
+            .transpose()?
+            .unwrap_or_default();
+        Ok(Some(Control {
+            image: image_path(image),
+            kind,
+            strength: self
+                .control_strength
+                .unwrap_or(Control::STRENGTH)
+                .clamp(0.0, 1.0),
+        }))
     }
 
     fn input(&self, image_path: &impl Fn(&str) -> PathBuf) -> anyhow::Result<Option<InputImage>> {
@@ -339,6 +365,26 @@ impl MaskShapeArg {
             .map_err(|e| anyhow::anyhow!("{}: {e}", self.shape))?;
         Ok(shape)
     }
+}
+
+/// A control type by its name or a common other name for it.
+fn control_kind(name: &str) -> anyhow::Result<ControlKind> {
+    let name = name.to_lowercase();
+    let known = match name.as_str() {
+        "canny" | "edges" | "edge" => "outlines",
+        "openpose" | "skeleton" => "pose",
+        "hed" | "pidi" | "soft_edge" => "softedge",
+        "mlsd" | "straight_lines" => "lines",
+        "seg" | "segmentation" => "segment",
+        "line_art" | "lines_art" => "lineart",
+        "sketch" => "scribble",
+        "normalbae" | "normal_map" => "normal",
+        other => other,
+    };
+    known.parse().map_err(|_| {
+        let all: Vec<_> = ControlKind::ALL.iter().map(|k| k.as_str()).collect();
+        anyhow::anyhow!("control_type \"{name}\": use one of {}", all.join(", "))
+    })
 }
 
 /// The shapes as domain values.

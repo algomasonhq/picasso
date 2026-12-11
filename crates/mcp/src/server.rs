@@ -195,7 +195,13 @@ impl PicassoMcp {
         ct: CancellationToken,
     ) -> ToolResult {
         let progress = Reporter::start(&meta, peer);
-        reply(unless_cancelled(&ct, crate::generate::run(self, args, &progress)).await)
+        reply(
+            Box::pin(unless_cancelled(
+                &ct,
+                crate::generate::run(self, args, &progress),
+            ))
+            .await,
+        )
     }
 
     /// Makes an image 2× or 4× bigger and saves it as a new PNG (its recipe

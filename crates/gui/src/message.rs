@@ -172,6 +172,8 @@ pub enum Tool {
     Strength(f32),
     /// Image: keep the picture's outlines, or not.
     KeepOutlines(bool),
+    /// Image, used as a layout: what to follow.
+    ControlKind(picasso_service::domain::ControlKind),
     /// Image: what the picture is for.
     UseAs(UseAs),
     /// Video: how many seconds the clip runs.
