@@ -4,6 +4,7 @@
 
 mod civitai;
 mod download;
+mod fit;
 mod huggingface;
 
 use picasso_domain::{ModelFamily, ResourceKind, Sha256};
@@ -263,8 +264,8 @@ impl crate::Service {
             .map_err(crate::ServiceError::Io)
     }
 
-    /// The file a GUI download takes from a find: its main file, else the one
-    /// model file at the top of a repository, else the first.
+    /// The file a GUI download takes from a find: the one that fits this
+    /// card (see [`fit::for_card`]).
     ///
     /// # Errors
     /// The source can't be reached or offers no file.
@@ -278,14 +279,9 @@ impl crate::Service {
         };
         let version = model.versions.first();
         let files = version.map(|v| v.files.as_slice()).unwrap_or_default();
-        let file = files
-            .iter()
-            .find(|f| f.primary)
-            .or_else(|| files.iter().find(|f| !f.name.contains('/')))
-            .or(files.first())
-            .ok_or_else(|| {
-                crate::ServiceError::Io(format!("{} offers no model file", found.name))
-            })?;
+        let file = fit::for_card(files, self.card_memory()).ok_or_else(|| {
+            crate::ServiceError::Io(format!("{} offers no model file", found.name))
+        })?;
         let kind = found.kind.ok_or_else(|| {
             crate::ServiceError::Io(format!("what kind of file {} is isn't known", found.name))
         })?;
@@ -295,6 +291,18 @@ impl crate::Service {
             name: found.name.clone(),
             file: file.clone(),
         })
+    }
+
+    /// Of a version's files, the one to download for this card.
+    #[must_use]
+    pub fn file_for_card<'a>(&self, files: &'a [FoundFile]) -> Option<&'a FoundFile> {
+        fit::for_card(files, self.card_memory())
+    }
+
+    /// Whether `file` fits this card; `None` when unknown.
+    #[must_use]
+    pub fn fits_card(&self, file: &FoundFile) -> Option<bool> {
+        fit::fits(file, self.card_memory())
     }
 
     fn hf_token(&self) -> Option<&str> {

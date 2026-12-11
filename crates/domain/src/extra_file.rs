@@ -1080,7 +1080,7 @@ impl ExtraSpec {
 
 /// Room a card keeps besides the file: activations, the other model parts
 /// sd.cpp keeps loaded, and the engine's own margin.
-const FIT_MARGIN: u64 = 3 << 30;
+pub const FIT_MARGIN: u64 = 3 << 30;
 
 /// The table's hashes are constants checked by `table_hashes_parse`.
 #[allow(clippy::missing_panics_doc)]

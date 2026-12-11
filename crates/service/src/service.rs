@@ -419,7 +419,7 @@ impl Service {
     }
 
     /// Memory of the card models must fit on (see `Gpu::memory`).
-    fn card_memory(&self) -> Option<u64> {
+    pub(crate) fn card_memory(&self) -> Option<u64> {
         self.settings.gpu.memory(&picasso_engine::gpus())
     }
 

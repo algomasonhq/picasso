@@ -5,7 +5,7 @@ use std::time::Duration;
 use futures_util::FutureExt;
 use picasso_service::domain::{ModelFamily, ResourceKind};
 use picasso_service::{
-    Fit, FoundFile, FoundModel, FoundVersion, ModelQuery, ModelSource, SearchSort, Wanted,
+    Fit, FoundFile, FoundModel, FoundVersion, ModelQuery, ModelSource, SearchSort, Service, Wanted,
 };
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, RequestMetaObject};
@@ -152,7 +152,11 @@ impl PicassoMcp {
                     page: args.page,
                 };
                 let found = self.service.search_models(&query).await;
-                let models: Vec<Value> = found.models.iter().map(|m| brief(m, current)).collect();
+                let models: Vec<Value> = found
+                    .models
+                    .iter()
+                    .map(|m| brief(&self.service, m, current))
+                    .collect();
                 let mut out = j!({ "models": models });
                 if let Some(f) = family {
                     out["family"] = j!(f.as_str());
@@ -180,8 +184,12 @@ impl PicassoMcp {
                     .model_files(source(&args.source)?, &args.id)
                     .await?;
                 let current = self.current_family();
-                let mut out = brief(&m, current);
-                out["versions"] = m.versions.iter().map(full_version).collect();
+                let mut out = brief(&self.service, &m, current);
+                out["versions"] = m
+                    .versions
+                    .iter()
+                    .map(|v| full_version(&self.service, v))
+                    .collect();
                 Ok(vec![json(&out)])
             }
             .await,
@@ -240,7 +248,7 @@ impl PicassoMcp {
                     .first()
                     .ok_or_else(|| anyhow::anyhow!("{} has no versions", m.name))?,
             };
-        let file = pick_file(version, args.file.as_deref())?;
+        let file = pick_file(&self.service, version, args.file.as_deref())?;
         let kind = args
             .kind
             .map(Into::into)
@@ -260,7 +268,11 @@ impl PicassoMcp {
     }
 }
 
-fn pick_file<'a>(version: &'a FoundVersion, asked: Option<&str>) -> anyhow::Result<&'a FoundFile> {
+fn pick_file<'a>(
+    service: &Service,
+    version: &'a FoundVersion,
+    asked: Option<&str>,
+) -> anyhow::Result<&'a FoundFile> {
     let files = &version.files;
     let names = || {
         files
@@ -278,17 +290,14 @@ fn pick_file<'a>(version: &'a FoundVersion, asked: Option<&str>) -> anyhow::Resu
                 .or_else(|| files.iter().find(|f| f.name.to_lowercase().contains(&a)))
                 .ok_or_else(|| anyhow::anyhow!("no file \"{a}\"; files: {}", names()))
         }
-        None => match files.iter().find(|f| f.primary) {
-            Some(f) => Ok(f),
-            None if files.len() == 1 => Ok(&files[0]),
-            None if files.is_empty() => anyhow::bail!("no downloadable model files"),
-            None => anyhow::bail!("pick one with file=…: {}", names()),
-        },
+        None => service
+            .file_for_card(files)
+            .ok_or_else(|| anyhow::anyhow!("no downloadable model files")),
     }
 }
 
 /// A find in a few lines: what it is, whether it fits, what to know first.
-fn brief(m: &FoundModel, current: Option<ModelFamily>) -> Value {
+fn brief(service: &Service, m: &FoundModel, current: Option<ModelFamily>) -> Value {
     let latest = m.versions.first();
     let made_for = latest.and_then(|v| v.family);
     let fit = Fit::of(m.kind, made_for, current);
@@ -311,8 +320,8 @@ fn brief(m: &FoundModel, current: Option<ModelFamily>) -> Value {
         if !v.trigger_words.is_empty() {
             out["trigger_words"] = j!(v.trigger_words);
         }
-        if let Some(f) = v.files.iter().find(|f| f.primary).or(v.files.first()) {
-            out["file"] = j!({"name": f.name, "size_mb": f.size_bytes.map(|b| b / 1_000_000)});
+        if let Some(f) = service.file_for_card(&v.files) {
+            out["file"] = file_view(service, f);
         }
     }
     if current.is_some() || fit == Fit::Checkpoint {
@@ -327,7 +336,19 @@ fn brief(m: &FoundModel, current: Option<ModelFamily>) -> Value {
     out
 }
 
-fn full_version(v: &FoundVersion) -> Value {
+/// A file with its size and whether it fits this card.
+fn file_view(service: &Service, f: &FoundFile) -> Value {
+    let mut out = j!({"name": f.name, "size_mb": f.size_bytes.map(|b| b / 1_000_000)});
+    match service.fits_card(f) {
+        Some(true) => out["fits_card"] = j!(true),
+        Some(false) => out["fits_card"] = j!("no: part of it stays in RAM (slower)"),
+        None => {}
+    }
+    out
+}
+
+fn full_version(service: &Service, v: &FoundVersion) -> Value {
+    let picked = service.file_for_card(&v.files).map(|f| f.name.as_str());
     j!({
         "id": v.id,
         "name": v.name,
@@ -338,6 +359,8 @@ fn full_version(v: &FoundVersion) -> Value {
             "name": f.name,
             "size_mb": f.size_bytes.map(|b| b / 1_000_000),
             "main": f.primary,
+            "for_this_card": picked == Some(f.name.as_str()),
+            "fits_card": service.fits_card(f),
             "checkable": f.sha256.is_some(),
         })).collect::<Vec<_>>(),
     })

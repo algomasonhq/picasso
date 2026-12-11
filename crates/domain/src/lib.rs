@@ -19,7 +19,7 @@ mod validate;
 
 pub use capabilities::{Capabilities, Defaults, Size};
 pub use control::{Control, ControlKind, ControlSet};
-pub use extra_file::{ExtraFile, ExtraSpec, HfFile, Part};
+pub use extra_file::{ExtraFile, ExtraSpec, FIT_MARGIN, HfFile, Part};
 pub use family::ModelFamily;
 pub use infotext::{infotext, sampler_label, scheduler_label};
 pub use mask_shape::{MaskShape, Side};
