@@ -10,6 +10,7 @@ use picasso_service::domain::ResourceKind;
 
 use crate::config::{self, expand_home};
 use crate::config_edit;
+use crate::gpu_choice::GpuChoice;
 use crate::paths::Paths;
 use crate::tokens::{self, CIVITAI_ENV, HUGGINGFACE_ENV};
 
@@ -18,6 +19,9 @@ pub struct Change {
     pub models_dir: Option<PathBuf>,
     pub civitai_token: Option<String>,
     pub hf_token: Option<String>,
+    pub gpu: Option<String>,
+    /// `CARD=GB` pairs.
+    pub keep_free: Vec<String>,
 }
 
 pub fn run(config_file: &Path, paths: &Paths, change: Change) -> anyhow::Result<()> {
@@ -36,7 +40,51 @@ pub fn run(config_file: &Path, paths: &Paths, change: Change) -> anyhow::Result<
             )?;
         }
     }
+    if let Some(gpu) = change.gpu {
+        let choice: GpuChoice = gpu.parse().map_err(anyhow::Error::msg)?;
+        let value = GpuChoice::config_value(choice.gpu());
+        config_edit::set(config_file, &[("gpu", "use", toml_edit::value(value))])?;
+    }
+    if !change.keep_free.is_empty() {
+        let mut amounts = config::load_or_create(config_file, paths)?.gpu.keep_free;
+        for pair in &change.keep_free {
+            let (card, gib) = keep_free_pair(pair)?;
+            set_keep_free(&mut amounts, card, gib);
+        }
+        config_edit::set(
+            config_file,
+            &[("gpu", "keep_free", keep_free_value(&amounts))],
+        )?;
+    }
     show(config_file, paths)
+}
+
+/// `1=8` → card 1 keeps 8 GB free.
+fn keep_free_pair(pair: &str) -> anyhow::Result<(usize, u32)> {
+    let bad = || anyhow::anyhow!("--keep-free {pair}: use CARD=GB, e.g. 1=8");
+    let (card, gib) = pair.split_once('=').ok_or_else(bad)?;
+    Ok((
+        card.trim().parse().map_err(|_| bad())?,
+        gib.trim().parse().map_err(|_| bad())?,
+    ))
+}
+
+/// Card `card` keeps `gib` free; cards before it that had no amount keep the default.
+pub fn set_keep_free(amounts: &mut Vec<u32>, card: usize, gib: u32) {
+    if amounts.len() <= card {
+        amounts.resize(card + 1, picasso_service::KEEP_FREE_GIB);
+    }
+    amounts[card] = gib;
+}
+
+/// The `[gpu] keep_free` list as a config value.
+pub fn keep_free_value(amounts: &[u32]) -> toml_edit::Item {
+    toml_edit::value(
+        amounts
+            .iter()
+            .map(|&g| i64::from(g))
+            .collect::<toml_edit::Array>(),
+    )
 }
 
 /// Points the config at `dir` and creates its subfolders, so downloads work right away.
@@ -79,7 +127,16 @@ fn show(config_file: &Path, paths: &Paths) -> anyhow::Result<()> {
         let mark = if used { "▶" } else { " " };
         #[allow(clippy::cast_precision_loss)]
         let gib = gpu.memory as f64 / f64::from(1u32 << 30);
-        println!("  {mark} card {i}  {}  {gib:.0} GB", gpu.name);
+        let keep = config
+            .gpu
+            .keep_free
+            .get(i)
+            .copied()
+            .unwrap_or(picasso_service::KEEP_FREE_GIB);
+        println!(
+            "  {mark} card {i}  {}  {gib:.0} GB, keeps {keep} GB free",
+            gpu.name
+        );
     }
     let civitai = tokens::status(config.tokens.civitai.as_deref(), CIVITAI_ENV);
     let hf = tokens::status(config.tokens.huggingface.as_deref(), HUGGINGFACE_ENV);

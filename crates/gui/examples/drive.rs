@@ -38,6 +38,7 @@ fn main() -> anyhow::Result<()> {
         huggingface_token: std::env::var("HF_TOKEN").ok(),
         output_dir: args.output.clone(),
         gpu: Gpu::Card(0),
+        keep_free: Vec::new(),
         mp4: false,
     };
     let store = Arc::new(FixedStore(
@@ -175,6 +176,7 @@ impl PreferencesStore for FixedStore {
             models_dir: self.1.clone(),
             output_dir: self.0.output_dir.clone(),
             gpu: self.0.gpu,
+            keep_free: self.0.keep_free.clone(),
             civitai_token: String::new(),
             huggingface_token: String::new(),
             token_overrides: Vec::new(),

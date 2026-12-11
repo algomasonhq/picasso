@@ -11,6 +11,7 @@ fn service(root: &std::path::Path) -> Service {
         huggingface_token: None,
         output_dir: root.join("out"),
         gpu: Gpu::Card(0),
+        keep_free: Vec::new(),
         mp4: false,
     })
     .unwrap()

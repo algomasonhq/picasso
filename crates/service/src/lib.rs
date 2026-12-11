@@ -31,7 +31,7 @@ pub use generate::{
     GenerateProgress, GenerateReport, Gpu, HistoryItem, device_uses, image_recipe, release_gpus,
 };
 pub use picasso_domain as domain;
-pub use picasso_engine::Audio;
+pub use picasso_engine::{Audio, KEEP_FREE_GIB};
 pub use picasso_engine::{BACKEND, Builtin, GpuInfo, Image, Param, builtins, gpus};
 pub use picasso_library::{Availability, ModelFolders, RefreshStats};
 pub use render::video_path;

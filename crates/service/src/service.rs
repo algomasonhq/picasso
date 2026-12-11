@@ -63,6 +63,7 @@ impl Service {
     pub fn new(settings: Settings) -> Result<Self, ServiceError> {
         let civitai = Client::new(settings.civitai_token.clone())?;
         let downloader = Downloader::new()?;
+        settings.apply_keep_free(&picasso_engine::gpus());
         Ok(Self {
             info_cache: InfoCache::new(&settings.cache_dir),
             settings,
@@ -420,7 +421,8 @@ impl Service {
 
     /// Memory of the card models must fit on (see `Gpu::memory`).
     pub(crate) fn card_memory(&self) -> Option<u64> {
-        self.settings.gpu.memory(&picasso_engine::gpus())
+        let gpus = self.settings.usable(&picasso_engine::gpus());
+        self.settings.gpu.memory(&gpus)
     }
 
     pub(crate) fn gpu(&self) -> Result<&GpuPool, ServiceError> {
@@ -431,7 +433,7 @@ impl Service {
         if gpus.is_empty() {
             return Err(ServiceError::NoGpu);
         }
-        let devices = self.settings.gpu.devices(&gpus);
+        let devices = self.settings.gpu.devices(&self.settings.usable(&gpus));
         let pool =
             GpuPool::start(devices).map_err(|e| ServiceError::Io(format!("GPU thread: {e}")))?;
         let pool = self.gpu.get_or_init(|| Arc::new(pool));

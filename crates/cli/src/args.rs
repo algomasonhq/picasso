@@ -123,6 +123,12 @@ pub enum Command {
         /// Hugging Face token (huggingface.co → Settings → Access Tokens); "" removes it.
         #[arg(long, value_name = "TOKEN")]
         hf_token: Option<String>,
+        /// Which card renders: auto, a card number (as listed below), both or split.
+        #[arg(long, value_name = "CARD")]
+        gpu: Option<String>,
+        /// GB a card always leaves free for other programs, e.g. `1=8` (repeatable).
+        #[arg(long, value_name = "CARD=GB")]
+        keep_free: Vec<String>,
     },
     /// Re-index the model folders.
     Scan,

@@ -111,12 +111,16 @@ async fn run(config_file: Option<PathBuf>, command: Command) -> anyhow::Result<(
         models_dir,
         civitai_token,
         hf_token,
+        gpu,
+        keep_free,
     } = command
     {
         let change = settings_cmd::Change {
             models_dir,
             civitai_token,
             hf_token,
+            gpu,
+            keep_free,
         };
         return settings_cmd::run(&config_file, &paths, change);
     }

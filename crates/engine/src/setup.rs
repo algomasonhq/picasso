@@ -108,18 +108,42 @@ fn model_args(checkpoint: &std::path::Path) -> Option<&'static str> {
     (name.contains("edit") && name.contains("2511")).then_some("qwen_image_zero_cond_t=true")
 }
 
-/// Free memory sd.cpp leaves unplanned on each card, in GiB. Its own margin
-/// (0.5 GiB plus a fixed compute reserve) is too small for large images with
-/// big models: MOSS Image at 1344×1792 on a 32 GB card ran out of memory, and
-/// a CUDA out-of-memory aborts the whole process. 2 GiB was enough there;
-/// 4 leaves room for whatever else the card is doing (a desktop, a game).
-const VRAM_MARGIN_GIB: u32 = 4;
+/// Free memory sd.cpp leaves unplanned on a card, in GiB, unless the user
+/// set another amount for it. Its own margin (0.5 GiB plus a fixed compute
+/// reserve) is too small for large images with big models: MOSS Image at
+/// 1344×1792 on a 32 GB card ran out of memory, and a CUDA out-of-memory
+/// aborts the whole process. 2 GiB was enough there; 4 leaves room for
+/// whatever else the card is doing (a desktop, a game).
+pub const KEEP_FREE_GIB: u32 = 4;
 
-/// sd.cpp's `max_vram`: every card's free memory minus the margin.
+/// GiB each card keeps free, by backend (`cuda1`), where the user chose.
+static KEEP_FREE: std::sync::RwLock<Vec<(String, u32)>> = std::sync::RwLock::new(Vec::new());
+
+/// Sets how much memory each card keeps free for other programs (GiB, by
+/// backend); cards not listed keep [`KEEP_FREE_GIB`]. Applies to models
+/// loaded from now on.
+pub fn set_keep_free(cards: Vec<(String, u32)>) {
+    *KEEP_FREE
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = cards;
+}
+
+/// GiB `backend` keeps free.
+#[must_use]
+pub fn keep_free(backend: &str) -> u32 {
+    KEEP_FREE
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .iter()
+        .find(|(b, _)| b == backend)
+        .map_or(KEEP_FREE_GIB, |&(_, gib)| gib)
+}
+
+/// sd.cpp's `max_vram`: every card's free memory minus what it keeps free.
 fn vram_budget(gpus: &[crate::GpuInfo]) -> Option<String> {
     let budget: Vec<String> = gpus
         .iter()
-        .map(|g| format!("{}=-{VRAM_MARGIN_GIB}", g.backend))
+        .map(|g| format!("{}=-{}", g.backend, keep_free(&g.backend)))
         .collect();
     (!budget.is_empty()).then(|| budget.join(","))
 }
@@ -172,5 +196,9 @@ mod tests {
             Some("cuda0=-4,cuda1=-4")
         );
         assert_eq!(vram_budget(&[]), None);
+        set_keep_free(vec![("vulkan7".into(), 6)]);
+        assert_eq!(keep_free("vulkan7"), 6);
+        assert_eq!(keep_free("vulkan8"), KEEP_FREE_GIB);
+        set_keep_free(Vec::new());
     }
 }

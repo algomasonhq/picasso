@@ -284,6 +284,7 @@ impl App {
             Message::OpenSettings => self.open_settings(),
             Message::SettingsText(..)
             | Message::SettingsGpu(_)
+            | Message::SettingsKeepFree(..)
             | Message::SettingsMcp(_)
             | Message::SettingsHistory(_)
             | Message::SettingsNodes(_)

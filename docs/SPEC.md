@@ -239,12 +239,14 @@ picasso generate <recipe.toml>... [-n COUNT]
 picasso models [--kind checkpoint|lora|embedding|vae] [--compatible-with recipe.toml]
 picasso scan                                         # re-index model folders
 picasso check [--family F]... [--steps N]             # small test render per family on disk; fails if any breaks
-picasso settings [--models-dir PATH]                 # show / change settings
+picasso settings [--models-dir PATH] [--gpu auto|N|both|split] [--keep-free CARD=GB]...  # show / change settings
 picasso mcp [--http [ADDR]]                          # stdio; or http://ADDR/mcp (default 127.0.0.1:7861)
 picasso                                              # no subcommand: opens the window
 ```
 
 Overrides go through the same validation as the GUI: dropped fields print a warning, never a failure.
+
+`[gpu] use` picks the card(s) (auto = most free memory after the reserve); `[gpu] keep_free = [GB per card]` is what each card always leaves free for other programs (default 4 GB; GUI Settings ▸ Performance, `picasso settings --keep-free 1=8`). It becomes sd.cpp's `max_vram` per card (free memory minus the reserve), and model-fit choices (quantization, "fits this card") use the memory left after it.
 
 `picasso check` is the test to run after bumping the sd.cpp pin: for each family it renders the smallest checkpoint on disk with the family's starter recipe (seed 1, longest side 768, at most `--steps`, 9 frames for video, a made-up start picture and tone where the family needs them) and fails on an error or a one-colour picture. Look at the pictures too: it can't tell a bad picture from a good one.
 

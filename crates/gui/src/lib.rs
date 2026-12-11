@@ -42,6 +42,8 @@ pub struct Preferences {
     pub output_dir: PathBuf,
     /// Which card(s) render.
     pub gpu: Gpu,
+    /// GB each card keeps free for other programs, by card number.
+    pub keep_free: Vec<u32>,
     /// Saved Civitai token ("" = none).
     pub civitai_token: String,
     /// Saved Hugging Face token ("" = none).

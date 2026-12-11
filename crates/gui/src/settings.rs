@@ -59,6 +59,12 @@ impl App {
             Message::SettingsText(SettingsText::CivitaiToken, v) => p.civitai_token = v,
             Message::SettingsText(SettingsText::HuggingfaceToken, v) => p.huggingface_token = v,
             Message::SettingsGpu(option) => p.gpu = option.gpu,
+            Message::SettingsKeepFree(card, gib) => {
+                if p.keep_free.len() <= card {
+                    p.keep_free.resize(card + 1, picasso_service::KEEP_FREE_GIB);
+                }
+                p.keep_free[card] = gib;
+            }
             Message::SettingsMcp(on) => p.mcp = on,
             Message::SettingsHistory(on) => p.history = on,
             Message::SettingsNodes(on) => p.nodes = on,
@@ -248,6 +254,7 @@ impl App {
                 "Some model parts need it: huggingface.co → Settings → Access Tokens.",
             ),
             Setting::Gpu => gpu(dialog),
+            Setting::KeepFree => keep_free(p),
             Setting::Mcp => explained(
                 checkbox(p.mcp)
                     .label("Let AI assistants use Picasso")
@@ -292,12 +299,13 @@ enum Setting {
     CivitaiToken,
     HuggingfaceToken,
     Gpu,
+    KeepFree,
     Mcp,
     Version,
 }
 
 impl Setting {
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 11] = [
         Self::SaveIn,
         Self::History,
         Self::Mp4,
@@ -306,6 +314,7 @@ impl Setting {
         Self::CivitaiToken,
         Self::HuggingfaceToken,
         Self::Gpu,
+        Self::KeepFree,
         Self::Mcp,
         Self::Version,
     ];
@@ -315,7 +324,7 @@ impl Setting {
             Self::SaveIn | Self::History | Self::Mp4 | Self::Nodes => SettingsPage::General,
             Self::ModelsFolder => SettingsPage::Models,
             Self::CivitaiToken | Self::HuggingfaceToken => SettingsPage::Accounts,
-            Self::Gpu => SettingsPage::Performance,
+            Self::Gpu | Self::KeepFree => SettingsPage::Performance,
             Self::Mcp => SettingsPage::Connections,
             Self::Version => SettingsPage::About,
         }
@@ -336,6 +345,9 @@ impl Setting {
                 "hugging face huggingface hf token api key access account login sign in password"
             }
             Self::Gpu => "graphics card gpu cuda video memory vram device performance speed",
+            Self::KeepFree => {
+                "keep free leave memory vram reserve limit guard other programs games desktop graphics card gpu"
+            }
             Self::Mcp => "let ai assistants use picasso claude mcp connections agents",
             Self::Version => "about version picasso stable-diffusion.cpp",
         }
@@ -430,6 +442,45 @@ fn gpu(dialog: &SettingsDialog) -> Element<'_, Message> {
     )
 }
 
+/// Per card: how much memory it always leaves free, in steps of 1 GB.
+fn keep_free(p: &Preferences) -> Element<'_, Message> {
+    let mut rows = Column::new().spacing(6);
+    for (i, card) in gpus().iter().enumerate() {
+        let gib = p
+            .keep_free
+            .get(i)
+            .copied()
+            .unwrap_or(picasso_service::KEEP_FREE_GIB);
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // whole GB of a card
+        let most = (card.memory >> 30) as u32;
+        let step = |to: u32| {
+            button(text(if to < gib { "−" } else { "+" }).size(13))
+                .padding([2, 10])
+                .on_press_maybe(
+                    (to != gib && to <= most).then_some(Message::SettingsKeepFree(i, to)),
+                )
+        };
+        rows = rows.push(labelled(
+            "",
+            row![
+                text(format!("Card {i}: {}", card.name)).width(Length::Fill),
+                step(gib.saturating_sub(1)),
+                text(format!("{gib} GB free"))
+                    .width(80)
+                    .align_x(iced::Center),
+                step(gib + 1),
+            ]
+            .spacing(8)
+            .align_y(iced::Center),
+        ));
+    }
+    explained(
+        column![text("Always leave free").color(style::DIM), rows].spacing(6),
+        "Memory each card keeps for other programs (your desktop, a game, another AI app). \
+         Models that don't fit in the rest run partly from RAM, more slowly.",
+    )
+}
+
 fn labelled<'a>(
     caption: &'a str,
     content: impl Into<Element<'a, Message>>,
@@ -496,7 +547,8 @@ mod tests {
             [Setting::CivitaiToken, Setting::HuggingfaceToken]
         );
         assert_eq!(found("HF Token"), [Setting::HuggingfaceToken]);
-        assert_eq!(found("gpu"), [Setting::Gpu]);
+        assert_eq!(found("gpu"), [Setting::Gpu, Setting::KeepFree]);
+        assert_eq!(found("vram free"), [Setting::KeepFree]);
         assert_eq!(found("folder"), [Setting::SaveIn, Setting::ModelsFolder]);
         assert!(found("banana").is_empty());
     }

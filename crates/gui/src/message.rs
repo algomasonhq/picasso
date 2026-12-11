@@ -134,6 +134,8 @@ pub enum Message {
     OpenSettings,
     SettingsText(SettingsText, String),
     SettingsGpu(GpuOption),
+    /// Card number, GB it keeps free.
+    SettingsKeepFree(usize, u32),
     SettingsMcp(bool),
     SettingsHistory(bool),
     SettingsNodes(bool),

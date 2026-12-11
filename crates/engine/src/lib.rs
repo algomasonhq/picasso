@@ -24,4 +24,4 @@ pub use from_recipe::image_request;
 pub use image::Image;
 pub use probe::architecture;
 pub use request::{ControlHint, HiresPass, ImageRequest, InitImage, Lora};
-pub use setup::{Checkpoint, Embedding, ModelSetup};
+pub use setup::{Checkpoint, Embedding, KEEP_FREE_GIB, ModelSetup, keep_free, set_keep_free};

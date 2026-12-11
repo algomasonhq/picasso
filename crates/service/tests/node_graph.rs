@@ -19,6 +19,7 @@ async fn the_starting_graph_renders() {
         huggingface_token: None,
         output_dir: root.path().join("out"),
         gpu: Gpu::Card(1),
+        keep_free: Vec::new(),
         mp4: false,
     })
     .unwrap();

@@ -109,6 +109,9 @@ pub struct GpuConfig {
     /// `auto`, a card number, `both` or `split`.
     #[serde(rename = "use", default)]
     pub choice: GpuChoice,
+    /// GB each card keeps free for other programs, by card number.
+    #[serde(default)]
+    pub keep_free: Vec<u32>,
 }
 
 /// `[models]`: one models folder, plus optional extra folders per kind.
@@ -142,6 +145,10 @@ dir = "~/Pictures/picasso"
 # (each card renders its own image, so two images are made at once), or
 # "split" (one model spread over all cards, for models too big for one).
 use = "auto"
+# GB of memory each card always leaves free for other programs, by card number
+# (cards not listed keep 4): [4, 8] keeps 4 GB free on card 0 and 8 GB on card 1.
+# Change it here or with: picasso settings --keep-free 1=8
+keep_free = []
 
 [mcp]
 # While the window is open, AI assistants (Claude Code, …) can use Picasso at
@@ -196,6 +203,7 @@ impl Config {
             huggingface_token: tokens.huggingface,
             output_dir: self.output.dir(paths),
             gpu: self.gpu.choice.gpu(),
+            keep_free: self.gpu.keep_free,
             mp4: self.output.mp4,
         }
     }
