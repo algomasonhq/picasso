@@ -13,24 +13,25 @@ use tokio::sync::mpsc;
 const INTERVAL: Duration = Duration::from_millis(250);
 
 /// One update: progress so far (only ever grows), total if known, and what is happening.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Update {
     pub progress: f64,
     pub total: Option<f64>,
     pub message: String,
 }
 
-/// Sends progress for one tool call, if the client asked for it.
-#[derive(Clone, Debug)]
+/// Sends progress for one tool call to the client (if it asked for it) and
+/// to the call's job.
+#[derive(Clone, Debug, Default)]
 pub struct Reporter {
-    tx: Option<mpsc::UnboundedSender<Update>>,
+    to: Vec<mpsc::UnboundedSender<Update>>,
 }
 
 impl Reporter {
     /// A reporter for the call `meta` belongs to; silent without a progress token.
     pub fn start(meta: &RequestMetaObject, peer: Peer<RoleServer>) -> Self {
         let Some(token) = meta.get_progress_token() else {
-            return Self { tx: None };
+            return Self::default();
         };
         let (tx, mut rx) = mpsc::unbounded_channel::<Update>();
         tokio::spawn(async move {
@@ -54,17 +55,25 @@ impl Reporter {
                 }
             }
         });
-        Self { tx: Some(tx) }
+        Self { to: vec![tx] }
+    }
+
+    /// Also sends every update to `tx`.
+    #[must_use]
+    pub fn and(mut self, tx: mpsc::UnboundedSender<Update>) -> Self {
+        self.to.push(tx);
+        self
     }
 
     /// Queues an update.
     pub fn send(&self, progress: f64, total: Option<f64>, message: impl Into<String>) {
-        if let Some(tx) = &self.tx {
-            let _ = tx.send(Update {
-                progress,
-                total,
-                message: message.into(),
-            });
+        let update = Update {
+            progress,
+            total,
+            message: message.into(),
+        };
+        for tx in &self.to {
+            let _ = tx.send(update.clone());
         }
     }
 }

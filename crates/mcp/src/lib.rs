@@ -2,6 +2,7 @@
 //! over stdio or streamable HTTP.
 
 mod generate;
+mod jobs;
 mod params;
 mod progress;
 mod server;

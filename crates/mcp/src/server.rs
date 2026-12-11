@@ -2,6 +2,9 @@
 //! session's last recipe, so "make it brighter" can change it.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use futures_util::FutureExt;
 
 use picasso_service::domain::{Recipe, ResourceKind};
 use picasso_service::{DownloadEvent, ModelFilter, Service};
@@ -15,9 +18,10 @@ use rmcp::{Peer, RoleServer, ServerHandler, tool, tool_handler, tool_router};
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
+use crate::jobs::{self, Jobs, Waited};
 use crate::params::{
-    CheckpointArgs, DownloadArgs, GenerateArgs, GetRecipeArgs, HistoryArgs, ImportArgs,
-    ListModelsArgs, PreviewMaskArgs, UpscaleArgs, recipe,
+    CheckpointArgs, DownloadArgs, GenerateArgs, GetRecipeArgs, HistoryArgs, ImportArgs, JobArgs,
+    ListModelsArgs, PreviewMaskArgs, UpscaleArgs, WaitJobArgs, recipe,
 };
 use crate::progress::Reporter;
 use crate::views;
@@ -30,7 +34,9 @@ the fields to change (prompt, seed=\"random\", loras…) changes the last recipe
 saved as PNG with the recipe inside; history() lists them, get_recipe(id) reloads one. \
 Change a picture: generate(start_image=id, strength) redraws it; inpaint with mask_shapes \
 (boxes, ellipses, sides, as 0–1 shares; check with preview_mask first) or a mask file, or extend \
-(outpaint). upscale(id) makes it bigger.";
+(outpaint). upscale(id) makes it bigger. Long renders (videos, batches) return a job id after \
+wait_seconds (default 240): call wait_job(job) for the result; list_jobs, job_status and \
+cancel_job manage them.";
 
 /// One MCP session.
 #[derive(Clone, Debug)]
@@ -38,6 +44,8 @@ pub struct PicassoMcp {
     pub(crate) service: Arc<Service>,
     /// The recipe the session last imported, loaded or rendered.
     pub(crate) last: Arc<Mutex<Option<Recipe>>>,
+    /// Renders running or done, shared by every session of this process.
+    jobs: Arc<Jobs>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -75,6 +83,7 @@ impl PicassoMcp {
         Self {
             service,
             last: Arc::default(),
+            jobs: Jobs::shared(),
             tool_router: Self::tool_router(),
         }
     }
@@ -195,13 +204,12 @@ impl PicassoMcp {
         ct: CancellationToken,
     ) -> ToolResult {
         let progress = Reporter::start(&meta, peer);
-        reply(
-            Box::pin(unless_cancelled(
-                &ct,
-                crate::generate::run(self, args, &progress),
-            ))
-            .await,
-        )
+        let wait = args.wait_seconds.map_or(jobs::WAIT, Duration::from_secs);
+        let me = self.clone();
+        let id = self.jobs.start("generate", progress, move |p| {
+            async move { crate::generate::run(&me, args, &p).await }.boxed()
+        });
+        self.answer(&id, wait, &ct).await
     }
 
     /// Makes an image 2× or 4× bigger and saves it as a new PNG (its recipe
@@ -215,7 +223,60 @@ impl PicassoMcp {
         ct: CancellationToken,
     ) -> ToolResult {
         let progress = Reporter::start(&meta, peer);
-        reply(unless_cancelled(&ct, crate::generate::upscale(self, args, &progress)).await)
+        let wait = args.wait_seconds.map_or(jobs::WAIT, Duration::from_secs);
+        let me = self.clone();
+        let id = self.jobs.start("upscale", progress, move |p| {
+            async move { crate::generate::upscale(&me, args, &p).await }.boxed()
+        });
+        self.answer(&id, wait, &ct).await
+    }
+
+    /// Waits for a job (from `generate` or `upscale`) and returns its result
+    /// once done, or its progress if still running after `seconds`.
+    #[tool]
+    async fn wait_job(
+        &self,
+        Parameters(args): Parameters<WaitJobArgs>,
+        ct: CancellationToken,
+    ) -> ToolResult {
+        let wait = args.seconds.map_or(jobs::WAIT, Duration::from_secs);
+        tokio::select! {
+            answer = self.waited(&args.job, wait) => answer,
+            () = ct.cancelled() => reply(Err(anyhow::anyhow!("stopped waiting; the job goes on"))),
+        }
+    }
+
+    /// A job's status and progress, without waiting.
+    #[tool]
+    async fn job_status(&self, Parameters(args): Parameters<JobArgs>) -> ToolResult {
+        reply(
+            self.jobs
+                .status(&args.job)
+                .map(|s| vec![json(&s)])
+                .ok_or_else(|| anyhow::anyhow!("no job {}", args.job)),
+        )
+    }
+
+    /// Stops a running job.
+    #[tool]
+    async fn cancel_job(&self, Parameters(args): Parameters<JobArgs>) -> ToolResult {
+        reply(match self.jobs.cancel(&args.job) {
+            Some(true) => Ok(vec![json(
+                &serde_json::json!({"job": args.job, "status": "cancelled"}),
+            )]),
+            Some(false) => Ok(vec![json(
+                &serde_json::json!({"job": args.job, "status": "already finished"}),
+            )]),
+            None => Err(anyhow::anyhow!("no job {}", args.job)),
+        })
+    }
+
+    /// Jobs of this server, newest first: running ones with their progress.
+    #[tool]
+    async fn list_jobs(&self) -> ToolResult {
+        reply(Ok(vec![json(
+            &serde_json::json!({ "jobs": self.jobs.list() }),
+        )]))
     }
 
     /// Recently rendered images, newest first, with their recipes in brief.
@@ -267,6 +328,34 @@ impl PicassoMcp {
             }
             .await,
         )
+    }
+}
+
+impl PicassoMcp {
+    /// Waits for the job this call started; a client that cancels the call
+    /// stops the job too.
+    async fn answer(&self, id: &str, wait: Duration, ct: &CancellationToken) -> ToolResult {
+        tokio::select! {
+            answer = self.waited(id, wait) => answer,
+            () = ct.cancelled() => {
+                self.jobs.cancel(id);
+                reply(Err(anyhow::anyhow!("cancelled")))
+            }
+        }
+    }
+
+    /// The job's result, or its status and how to get the result later.
+    async fn waited(&self, id: &str, wait: Duration) -> ToolResult {
+        match self.jobs.wait(id, wait).await {
+            Waited::Finished(Ok(content)) => reply(Ok(content)),
+            Waited::Finished(Err(e)) => reply(Err(anyhow::anyhow!(e))),
+            Waited::Pending(mut status) => {
+                status["next"] = serde_json::json!(format!(
+                    "still working: call wait_job(job=\"{id}\") for the result"
+                ));
+                reply(Ok(vec![json(&status)]))
+            }
+        }
     }
 }
 

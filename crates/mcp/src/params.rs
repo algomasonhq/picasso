@@ -179,6 +179,10 @@ pub struct GenerateArgs {
     /// of the same person); SDXL models, text to image.
     #[serde(default)]
     pub person: Vec<String>,
+    /// Seconds to wait for the images (default 240). If they take longer
+    /// (videos, big batches) the call returns a job id instead: get the
+    /// result with `wait_job`. 0 = return the job id at once.
+    pub wait_seconds: Option<u64>,
 }
 
 impl GenerateArgs {
@@ -393,6 +397,20 @@ pub fn shapes(args: &[MaskShapeArg]) -> anyhow::Result<Vec<MaskShape>> {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct JobArgs {
+    /// The job id `generate` or `upscale` returned.
+    pub job: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct WaitJobArgs {
+    /// The job id `generate` or `upscale` returned.
+    pub job: String,
+    /// Seconds to wait at most (default 240).
+    pub seconds: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct UpscaleArgs {
     /// An image id from `history`/`generate`, or a file path.
     pub image: String,
@@ -405,6 +423,8 @@ pub struct UpscaleArgs {
     /// image, no prompt needed (first use downloads it; slower).
     #[serde(default)]
     pub restore: bool,
+    /// Seconds to wait (default 240); longer returns a job id for `wait_job`.
+    pub wait_seconds: Option<u64>,
 }
 
 fn seed(arg: SeedArg) -> anyhow::Result<SeedChoice> {
