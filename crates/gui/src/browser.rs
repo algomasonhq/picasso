@@ -6,8 +6,8 @@ use iced::widget::{
     text, text_input,
 };
 use iced::{Element, Length, Task};
-use picasso_service::ModelInfo;
 use picasso_service::domain::{ModelFamily, ResourceKind, Sha256, validate};
+use picasso_service::{ModelInfo, search_words};
 
 use crate::app::{App, Modal};
 use crate::finder::{Finder, Online};
@@ -60,8 +60,19 @@ impl App {
                 Task::none()
             }
             Message::Replace(kind, index) => {
-                self.modal = Some(Modal::Browser(Browser::replacing(kind, index)));
-                Task::none()
+                let mut b = Browser::replacing(kind, index);
+                b.query = self
+                    .add_on_name(kind, index)
+                    .map(search_words)
+                    .unwrap_or_default();
+                self.open_browser(b)
+            }
+            Message::FindOnline(kind, name) => {
+                let mut b = Browser::new(kind);
+                b.query = search_words(&name);
+                b.online = Some(Online::default());
+                self.modal = Some(Modal::Browser(b));
+                self.finder_update(Finder::Search)
             }
             Message::BrowserSearch(query) => {
                 if let Some(Modal::Browser(b)) = &mut self.modal {
@@ -81,6 +92,29 @@ impl App {
             Message::Carousel(sha, step) => self.turn_cover(sha, step),
             Message::Pick(sha) => self.pick(&sha),
             _ => Task::none(),
+        }
+    }
+
+    /// Opens `b`; online at once when nothing on disk matches its search.
+    fn open_browser(&mut self, mut b: Browser) -> Task<Message> {
+        let none_here = !b.query.is_empty() && self.listed(&b).next().is_none();
+        if none_here {
+            b.online = Some(Online::default());
+        }
+        self.modal = Some(Modal::Browser(b));
+        if none_here {
+            return self.finder_update(Finder::Search);
+        }
+        Task::none()
+    }
+
+    /// The name of the recipe's add-on at `index`.
+    fn add_on_name(&self, kind: ResourceKind, index: usize) -> Option<&str> {
+        let recipe = self.recipe.as_ref()?;
+        match kind {
+            ResourceKind::Lora => recipe.loras.get(index).map(|l| l.model.name.as_str()),
+            ResourceKind::Embedding => recipe.embeddings.get(index).map(|e| e.name.as_str()),
+            _ => None,
         }
     }
 

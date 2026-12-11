@@ -246,6 +246,7 @@ impl App {
 
             Message::OpenBrowser(_)
             | Message::Replace(..)
+            | Message::FindOnline(..)
             | Message::BrowserSearch(_)
             | Message::BrowserFamily(_)
             | Message::Carousel(..)

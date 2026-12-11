@@ -86,6 +86,8 @@ pub enum Message {
     Carousel(Sha256, isize),
     Pick(Sha256),
     Finder(crate::finder::Finder),
+    /// Search online for a model of this kind by name.
+    FindOnline(ResourceKind, String),
 
     // Import
     ToggleImportMenu,

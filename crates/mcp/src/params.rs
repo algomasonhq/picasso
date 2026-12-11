@@ -183,6 +183,10 @@ pub struct GenerateArgs {
     /// (videos, big batches) the call returns a job id instead: get the
     /// result with `wait_job`. 0 = return the job id at once.
     pub wait_seconds: Option<u64>,
+    /// Download the recipe's missing files first (default false: the call
+    /// lists what's missing and how big it is).
+    #[serde(default)]
+    pub download_missing: bool,
 }
 
 impl GenerateArgs {

@@ -27,9 +27,11 @@ pub async fn run(
     progress: &Reporter,
 ) -> anyhow::Result<Vec<ContentBlock>> {
     let count = args.count.unwrap_or(1).clamp(1, MAX_COUNT);
+    let fetch = args.download_missing;
     let mut changes = args.changes(|id| server.service.image_path(id))?;
     let Changed { recipe, mut notes } = base(server, args, &mut changes).await?;
     server.remember(&recipe);
+    have_files(server, &recipe, fetch, progress).await?;
 
     let service = &server.service;
     let jobs: Vec<Recipe> = (0..count)
@@ -182,5 +184,31 @@ impl Steps {
         let n = self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         #[allow(clippy::cast_precision_loss)] // an event count
         progress.send(n as f64, None, message);
+    }
+}
+
+/// Fails with what's missing (and how to get it) unless every file is on
+/// disk, downloading first when `fetch`.
+async fn have_files(
+    server: &PicassoMcp,
+    recipe: &Recipe,
+    fetch: bool,
+    progress: &Reporter,
+) -> anyhow::Result<()> {
+    let service = &server.service;
+    let mut offer = crate::offers::missing(service, recipe).await?;
+    if offer.is_some() && fetch {
+        let mut bytes = crate::server::BytesSeen::default();
+        service
+            .download_missing(recipe, |_| {}, |e| bytes.update(&e, progress))
+            .await?;
+        offer = crate::offers::missing(service, recipe).await?;
+    }
+    match offer {
+        None => Ok(()),
+        Some(offer) => anyhow::bail!(
+            "the recipe's files aren't all on disk:\n{}",
+            serde_json::to_string_pretty(&offer).unwrap_or_default()
+        ),
     }
 }

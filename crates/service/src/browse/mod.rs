@@ -302,9 +302,36 @@ impl crate::Service {
     }
 }
 
+/// A file or model name as search words: no extension, version tags or
+/// separators ("my_style_v2.safetensors" → "my style").
+#[must_use]
+pub fn search_words(name: &str) -> String {
+    const EXTENSIONS: [&str; 7] = ["safetensors", "ckpt", "pt", "pth", "bin", "gguf", "sft"];
+    let stem = name
+        .rsplit_once('.')
+        .filter(|(_, ext)| EXTENSIONS.contains(&ext.to_lowercase().as_str()))
+        .map_or(name, |(s, _)| s);
+    stem.split(|c: char| c == '_' || c == '-' || c.is_whitespace())
+        .filter(|w| !w.is_empty())
+        .filter(|w| {
+            let w = w.to_lowercase();
+            !(w.starts_with('v') && w[1..].chars().all(|c| c.is_ascii_digit() || c == '.'))
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_become_search_words() {
+        assert_eq!(search_words("my_style_v2.safetensors"), "my style");
+        assert_eq!(search_words("Cool Look v1.5"), "Cool Look");
+        assert_eq!(search_words("detail-tweaker"), "detail tweaker");
+        assert_eq!(search_words("SDXL 1.0 base"), "SDXL 1.0 base");
+    }
 
     #[test]
     fn non_commercial_licences_say_so() {

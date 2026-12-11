@@ -158,7 +158,7 @@ impl PicassoMcp {
             async {
                 let report = self.service.import_civitai(&args.url, |_| {}).await?;
                 self.remember(&report.recipe);
-                Ok(vec![json(&views::import(&report))])
+                Ok(vec![json(&self.imported(&report).await)])
             }
             .await,
         )
@@ -325,7 +325,7 @@ impl PicassoMcp {
                 let path = self.service.image_path(&args.image);
                 let report = self.service.import_png(&path, |_| {}).await?;
                 self.remember(&report.recipe);
-                Ok(vec![json(&views::import(&report))])
+                Ok(vec![json(&self.imported(&report).await)])
             }
             .await,
         )
@@ -333,6 +333,17 @@ impl PicassoMcp {
 }
 
 impl PicassoMcp {
+    /// An import's view, with what to do about missing files.
+    async fn imported(&self, report: &picasso_service::ImportReport) -> Value {
+        let mut view = views::import(report);
+        if let Some(offer) =
+            crate::offers::offer(&self.service, &report.recipe, &report.resources).await
+        {
+            view["offer"] = offer;
+        }
+        view
+    }
+
     /// Waits for the job this call started; a client that cancels the call
     /// stops the job too.
     pub(crate) async fn answer(

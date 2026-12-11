@@ -523,6 +523,34 @@ impl App {
             .map(|(kind, i, _, _)| (kind, i))
     }
 
+    /// The unresolvable-file banner: replace the first unknown add-on, or
+    /// find a checkpoint online.
+    fn unresolvable_fix(&self, line: String) -> Element<'_, Message> {
+        let (label, on, line) = if let Some((kind, index)) = self.first_unresolvable_add_on() {
+            ("Pick a replacement", Message::Replace(kind, index), line)
+        } else {
+            let checkpoint = self
+                .recipe
+                .as_ref()
+                .and_then(|r| r.checkpoint.as_ref())
+                .map(|c| c.name.clone())
+                .unwrap_or_default();
+            (
+                "Find it online",
+                Message::FindOnline(ResourceKind::Checkpoint, checkpoint),
+                format!("{line} Choose another checkpoint."),
+            )
+        };
+        // The add-on rows may be scrolled away: offer the fix right here.
+        row![
+            text(line).width(Length::Fill),
+            action(text(label), Some(on))
+        ]
+        .spacing(8)
+        .align_y(iced::Center)
+        .into()
+    }
+
     fn banner(&self) -> Option<Element<'_, Message>> {
         // Without a recipe the welcome screen says how to start.
         let no_checkpoint = self.recipe.as_ref().is_some_and(|r| r.checkpoint.is_none());
@@ -561,19 +589,7 @@ impl App {
         if !unresolvable.is_empty() {
             let line = format!("✗ Not on Civitai or on disk: {}.", unresolvable.join(", "));
             // The add-on rows may be scrolled away: offer the fix right here.
-            let content: Element<'_, Message> = match self.first_unresolvable_add_on() {
-                Some((kind, index)) => row![
-                    text(line).width(Length::Fill),
-                    action(
-                        text("Pick a replacement"),
-                        Some(Message::Replace(kind, index))
-                    ),
-                ]
-                .spacing(8)
-                .align_y(iced::Center)
-                .into(),
-                None => text(format!("{line} Choose another checkpoint.")).into(),
-            };
+            let content = self.unresolvable_fix(line);
             return Some(widgets::banner(style::BAD, content));
         }
         let missing: Vec<_> = self.missing().collect();

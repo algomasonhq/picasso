@@ -4,6 +4,7 @@
 mod browse;
 mod generate;
 mod jobs;
+mod offers;
 mod params;
 mod progress;
 mod server;

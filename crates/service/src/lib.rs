@@ -18,7 +18,7 @@ mod upscale;
 
 pub use browse::{
     Fit, Found, FoundFile, FoundModel, FoundVersion, License, ModelQuery, ModelSource, SearchSort,
-    Wanted,
+    Wanted, search_words,
 };
 pub use catalog::{FindError, ModelFilter, ModelInfo};
 pub use downloads::{DownloadEvent, DownloadReport, FileOutcome, Outcome};

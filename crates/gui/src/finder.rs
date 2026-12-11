@@ -43,7 +43,7 @@ pub enum Finder {
     Search,
     More,
     Found(u64, bool, Found),
-    Preview(String, Option<Vec<u8>>),
+    Preview(String, Option<Handle>),
     Download(String),
 }
 
@@ -87,7 +87,7 @@ impl App {
             }
             Finder::Preview(url, bytes) => {
                 if let Some(online) = b.online.as_mut() {
-                    online.previews.insert(url, bytes.map(Handle::from_bytes));
+                    online.previews.insert(url, bytes);
                 }
                 Task::none()
             }
@@ -298,10 +298,27 @@ fn preview(service: Arc<Service>, url: String) -> Task<Message> {
     Task::perform(
         async move {
             let bytes = service.preview_bytes(&url).await.ok();
-            (url, bytes)
+            (url, bytes.and_then(|b| card_picture(&b)))
         },
         |(url, bytes)| Message::Finder(Finder::Preview(url, bytes)),
     )
+}
+
+/// Shape of a card's picture (width : height).
+const PICTURE_SHAPE: (u32, u32) = (17, 25);
+
+/// The picture cut to the card's shape: a cover fit then never spills.
+fn card_picture(bytes: &[u8]) -> Option<Handle> {
+    let picture = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let (w, h) = picture.dimensions();
+    let (sw, sh) = PICTURE_SHAPE;
+    let (cw, ch) = if u64::from(w) * u64::from(sh) > u64::from(h) * u64::from(sw) {
+        (h * sw / sh, h)
+    } else {
+        (w, w * sh / sw)
+    };
+    let cut = image::imageops::crop_imm(&picture, (w - cw) / 2, (h - ch) / 2, cw, ch).to_image();
+    Some(Handle::from_rgba(cw, ch, cut.into_raw()))
 }
 
 fn placeholder(line: &str) -> Element<'_, Message> {
