@@ -9,6 +9,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use std::path::PathBuf;
 
@@ -79,13 +80,16 @@ impl Drop for CancelOnDrop {
 
 type Queue = Arc<Mutex<mpsc::Receiver<Job>>>;
 
-/// Handle to the GPU threads. Dropping it waits for them to free their GPUs:
-/// the GPU backend must be torn down before the process exits.
+/// Handle to the GPU threads. Dropping it (or [`GpuPool::stop`]) waits for
+/// them to free their GPUs: the GPU backend must be torn down before the
+/// process exits.
 #[derive(Debug)]
 pub struct GpuPool {
-    jobs: Option<mpsc::Sender<Job>>,
-    threads: Vec<thread::JoinHandle<()>>,
+    jobs: Mutex<Option<mpsc::Sender<Job>>>,
+    threads: Mutex<Vec<thread::JoinHandle<()>>>,
     cancellers: Vec<Canceller>,
+    /// Set by `stop`: threads drop queued jobs instead of rendering them.
+    stopping: Arc<AtomicBool>,
 }
 
 impl GpuPool {
@@ -94,6 +98,7 @@ impl GpuPool {
     pub fn start(devices: Vec<Option<String>>) -> std::io::Result<Self> {
         let (jobs, queue) = mpsc::channel::<Job>();
         let queue: Queue = Arc::new(Mutex::new(queue));
+        let stopping = Arc::new(AtomicBool::new(false));
         let mut threads = Vec::new();
         let mut cancellers = Vec::new();
         for device in devices {
@@ -101,22 +106,24 @@ impl GpuPool {
             cancellers.push(engine.canceller());
             let name = format!("gpu-{}", device.as_deref().unwrap_or("auto"));
             let queue = Arc::clone(&queue);
+            let stopping = Arc::clone(&stopping);
             threads.push(
                 thread::Builder::new()
                     .name(name)
-                    .spawn(move || serve(engine, device.as_deref(), &queue))?,
+                    .spawn(move || serve(engine, device.as_deref(), &queue, &stopping))?,
             );
         }
         Ok(Self {
-            jobs: Some(jobs),
-            threads,
+            jobs: Mutex::new(Some(jobs)),
+            threads: Mutex::new(threads),
             cancellers,
+            stopping,
         })
     }
 
     /// How many images can render at once.
     pub fn width(&self) -> usize {
-        self.threads.len()
+        self.cancellers.len()
     }
 
     /// Queues one image and waits for it, reporting progress on the way.
@@ -166,11 +173,13 @@ impl GpuPool {
             progress,
             done,
         };
-        if self
+        let sent = self
             .jobs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
             .as_ref()
-            .is_none_or(|jobs| jobs.send(job).is_err())
-        {
+            .is_some_and(|jobs| jobs.send(job).is_ok());
+        if !sent {
             return Err(stopped());
         }
         let mut guard = CancelOnDrop(Some(ticket));
@@ -187,14 +196,43 @@ impl GpuPool {
     pub fn cancel(&self) {
         self.cancellers.iter().for_each(Canceller::cancel);
     }
+
+    /// Cancels everything, closes the queue and waits up to `within` for the
+    /// threads to free their GPUs. False if one is still busy (a model mid-load
+    /// can't be interrupted). Later jobs fail at once.
+    pub fn stop(&self, within: Duration) -> bool {
+        self.stopping.store(true, Ordering::SeqCst);
+        self.cancel();
+        // Closing the queue ends each thread's loop; they then free their engines.
+        self.jobs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        let mut threads = self.threads.lock().unwrap_or_else(PoisonError::into_inner);
+        let deadline = Instant::now().checked_add(within);
+        while threads.iter().any(|t| !t.is_finished()) {
+            if deadline.is_some_and(|d| Instant::now() >= d) {
+                return false;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        for thread in threads.drain(..) {
+            let _ = thread.join();
+        }
+        true
+    }
 }
 
-fn serve(mut engine: Engine, device: Option<&str>, queue: &Queue) {
+fn serve(mut engine: Engine, device: Option<&str>, queue: &Queue, stopping: &AtomicBool) {
     let canceller = engine.canceller();
     loop {
         // Only an idle thread waits here; the lock is released before rendering.
         let job = queue.lock().unwrap_or_else(PoisonError::into_inner).recv();
         let Ok(mut job) = job else { return };
+        // Stopping: the job is dropped, which tells its caller.
+        if stopping.load(Ordering::SeqCst) {
+            return;
+        }
         if job.ticket.is_cancelled() {
             let _ = job.done.send(Err(EngineError::Cancelled));
             continue;
@@ -251,12 +289,7 @@ fn serve(mut engine: Engine, device: Option<&str>, queue: &Queue) {
 
 impl Drop for GpuPool {
     fn drop(&mut self) {
-        self.cancel();
-        // Closing the queue ends each thread's loop; they then free their engines.
-        self.jobs = None;
-        for thread in self.threads.drain(..) {
-            let _ = thread.join();
-        }
+        self.stop(Duration::MAX);
     }
 }
 

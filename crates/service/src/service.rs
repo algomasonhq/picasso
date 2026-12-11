@@ -1,7 +1,7 @@
 //! The single entry point for every front end (CLI, MCP, GUI).
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use picasso_civitai::{Client, Imported, import_image, import_infotext, parse_image_link};
 use picasso_domain::{Recipe, ResourceKind, Sha256};
@@ -49,7 +49,7 @@ pub struct Service {
     civitai: Client,
     downloader: Downloader,
     pub(crate) info_cache: InfoCache,
-    gpu: OnceLock<GpuPool>,
+    gpu: OnceLock<Arc<GpuPool>>,
     /// One index read-modify-write at a time (images render concurrently).
     index_lock: tokio::sync::Mutex<()>,
     /// One download run at a time, so two never write the same file.
@@ -403,7 +403,7 @@ impl Service {
 
     pub(crate) fn gpu(&self) -> Result<&GpuPool, ServiceError> {
         if let Some(gpu) = self.gpu.get() {
-            return Ok(gpu);
+            return Ok(gpu.as_ref());
         }
         let gpus = picasso_engine::gpus();
         if gpus.is_empty() {
@@ -412,7 +412,9 @@ impl Service {
         let devices = self.settings.gpu.devices(&gpus);
         let pool =
             GpuPool::start(devices).map_err(|e| ServiceError::Io(format!("GPU thread: {e}")))?;
-        Ok(self.gpu.get_or_init(|| pool))
+        let pool = self.gpu.get_or_init(|| Arc::new(pool));
+        crate::generate::track(pool);
+        Ok(pool.as_ref())
     }
 
     /// Adds verified downloads to the index without hashing them again.

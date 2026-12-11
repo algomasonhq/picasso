@@ -3,6 +3,8 @@
 
 mod config;
 mod config_edit;
+#[cfg(unix)]
+mod exit_hook;
 mod gpu_choice;
 mod gui_store;
 mod paths;
@@ -44,6 +46,8 @@ fn window(config_file: Option<PathBuf>) -> anyhow::Result<ExitCode> {
     let config = config::load_or_create(&file, &paths)?;
     let mcp_address = config.mcp.address;
     let service = Service::new(config.settings(&paths))?;
+    #[cfg(unix)]
+    exit_hook::install();
     picasso_gui::run(picasso_gui::Launch {
         service,
         store: Arc::new(ConfigStore { file, paths }),

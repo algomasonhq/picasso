@@ -10,12 +10,15 @@ mod output;
 pub mod png;
 pub mod preview;
 pub mod source;
+mod teardown;
 mod worker;
 
 pub use gpu::{Gpu, uses as device_uses};
 pub use history::{HistoryItem, image_recipe, locate, recent};
 pub use inputs::{Inputs, inputs, missing};
 pub use output::create;
+pub use teardown::release_gpus;
+pub(crate) use teardown::track;
 pub use worker::GpuPool;
 
 use std::path::PathBuf;

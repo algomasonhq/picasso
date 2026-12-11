@@ -20,7 +20,9 @@ pub use downloads::{DownloadEvent, DownloadReport, FileOutcome, Outcome};
 pub use edit::{Changed, RecipeChanges, SeedChoice};
 pub use error::ServiceError;
 pub use generate::h264::CREDIT as H264_CREDIT;
-pub use generate::{GenerateProgress, GenerateReport, Gpu, HistoryItem, device_uses, image_recipe};
+pub use generate::{
+    GenerateProgress, GenerateReport, Gpu, HistoryItem, device_uses, image_recipe, release_gpus,
+};
 pub use picasso_domain as domain;
 pub use picasso_engine::{BACKEND, Builtin, GpuInfo, Image, Param, builtins, gpus};
 pub use picasso_library::{Availability, ModelFolders, RefreshStats};
