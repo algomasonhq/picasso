@@ -111,8 +111,9 @@ fn model_args(checkpoint: &std::path::Path) -> Option<&'static str> {
 /// Free memory sd.cpp leaves unplanned on each card, in GiB. Its own margin
 /// (0.5 GiB plus a fixed compute reserve) is too small for large images with
 /// big models: MOSS Image at 1344×1792 on a 32 GB card ran out of memory, and
-/// a CUDA out-of-memory aborts the whole process. 2 GiB was enough there.
-const VRAM_MARGIN_GIB: u32 = 3;
+/// a CUDA out-of-memory aborts the whole process. 2 GiB was enough there;
+/// 4 leaves room for whatever else the card is doing (a desktop, a game).
+const VRAM_MARGIN_GIB: u32 = 4;
 
 /// sd.cpp's `max_vram`: every card's free memory minus the margin.
 fn vram_budget(gpus: &[crate::GpuInfo]) -> Option<String> {
@@ -168,7 +169,7 @@ mod tests {
         };
         assert_eq!(
             vram_budget(&[gpu("cuda0"), gpu("cuda1")]).as_deref(),
-            Some("cuda0=-3,cuda1=-3")
+            Some("cuda0=-4,cuda1=-4")
         );
         assert_eq!(vram_budget(&[]), None);
     }
