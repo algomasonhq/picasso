@@ -5,6 +5,7 @@ mod app;
 mod batch;
 mod browser;
 mod editor;
+mod finder;
 mod footer;
 mod gallery;
 mod history;

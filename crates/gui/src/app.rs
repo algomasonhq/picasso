@@ -250,6 +250,7 @@ impl App {
             | Message::BrowserFamily(_)
             | Message::Carousel(..)
             | Message::Pick(_) => self.browser_update(message),
+            Message::Finder(f) => self.finder_update(f),
 
             Message::ToggleImportMenu
             | Message::OpenImportLink

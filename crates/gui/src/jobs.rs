@@ -169,6 +169,18 @@ pub fn download(service: Arc<Service>, recipe: Recipe) -> Task<Message> {
     })
 }
 
+/// Downloads a model found online.
+pub fn download_found(service: Arc<Service>, found: picasso_service::FoundModel) -> Task<Message> {
+    streamed(async move |sender| {
+        let events = reporter(&sender, Message::Download);
+        let result = match service.main_file(&found).await {
+            Ok(wanted) => service.download_found(wanted, events).await,
+            Err(e) => Err(e),
+        };
+        Message::Downloaded(result.map_err(|e| e.to_string()))
+    })
+}
+
 /// Imports a Civitai image link.
 pub fn import_link(service: Arc<Service>, link: String) -> Task<Message> {
     streamed(async move |sender| {

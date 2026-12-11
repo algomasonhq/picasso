@@ -2,14 +2,15 @@
 //! uses a checkpoint, or adds / removes an add-on, and closes.
 
 use iced::widget::{
-    Column, Row, button, column, container, grid, image, row, scrollable, space, stack, text,
-    text_input,
+    Column, Row, button, column, container, grid, image, pick_list, row, scrollable, space, stack,
+    text, text_input,
 };
 use iced::{Element, Length, Task};
 use picasso_service::ModelInfo;
 use picasso_service::domain::{ModelFamily, ResourceKind, Sha256, validate};
 
 use crate::app::{App, Modal};
+use crate::finder::{Finder, Online};
 use crate::message::Message;
 use crate::recipe_panel::{LORA_WEIGHT, starter};
 use crate::style;
@@ -26,6 +27,8 @@ pub struct Browser {
     /// The add-on (index in the recipe) a pick replaces; `None` = a pick adds
     /// or removes.
     pub replacing: Option<usize>,
+    /// Searching Civitai and Hugging Face instead of the disk.
+    pub online: Option<Online>,
 }
 
 impl Browser {
@@ -35,6 +38,7 @@ impl Browser {
             query: String::new(),
             family: None,
             replacing: None,
+            online: None,
         }
     }
 
@@ -68,6 +72,9 @@ impl App {
             Message::BrowserFamily(family) => {
                 if let Some(Modal::Browser(b)) = &mut self.modal {
                     b.family = family;
+                    if b.online.is_some() {
+                        return self.finder_update(Finder::Search);
+                    }
                 }
                 Task::none()
             }
@@ -284,14 +291,27 @@ impl App {
     }
 
     pub fn browser<'a>(&'a self, b: &'a Browser) -> Element<'a, Message> {
+        let body = match &b.online {
+            Some(online) => self.finder(b, online),
+            None => self.on_disk(b),
+        };
+        container(column![self.browser_header(b), body])
+            .width(Length::FillPortion(94))
+            .height(Length::FillPortion(92))
+            .max_width(1600)
+            .style(style::dialog)
+            .into()
+    }
+
+    fn on_disk<'a>(&'a self, b: &'a Browser) -> Element<'a, Message> {
         let cards: Vec<Element<'a, Message>> = self.listed(b).map(|m| self.card(b, m)).collect();
-        let body: Element<'a, Message> = if cards.is_empty() {
+        if cards.is_empty() {
             let line = if self.catalog.is_empty() && self.scanning.is_some() {
                 "Looking through your models folder…"
             } else if b.query.is_empty() {
-                "Nothing here yet. Import a Civitai image to get its models, or put files in your models folder."
+                "Nothing here yet. Click \"Find online\" to search Civitai and Hugging Face."
             } else {
-                "Nothing matches your search."
+                "Nothing matches your search. \"Find online\" looks on Civitai and Hugging Face."
             };
             container(widgets::dim(line)).padding(30).into()
         } else {
@@ -306,13 +326,7 @@ impl App {
             )
             .height(Length::Fill)
             .into()
-        };
-        container(column![self.browser_header(b), body])
-            .width(Length::FillPortion(94))
-            .height(Length::FillPortion(92))
-            .max_width(1600)
-            .style(style::dialog)
-            .into()
+        }
     }
 
     fn browser_header<'a>(&'a self, b: &'a Browser) -> Element<'a, Message> {
@@ -328,18 +342,46 @@ impl App {
             (ResourceKind::IpAdapter, _) => "IP-Adapters",
             (ResourceKind::PhotoMaker, _) => "PhotoMaker",
         };
+        let online = b.online.is_some();
+        let place = |on: bool, label: &'static str| {
+            button(text(label).size(12))
+                .padding([4, 12])
+                .style(style::toggle(online == on))
+                .on_press(Message::Finder(Finder::Online(on)))
+        };
+        let mut search = text_input(
+            if online {
+                "Search Civitai and Hugging Face, then Enter…"
+            } else {
+                "Search…"
+            },
+            &b.query,
+        )
+        .on_input(Message::BrowserSearch)
+        .width(320)
+        .padding([6, 8])
+        .style(style::input(true));
+        if online {
+            search = search.on_submit(Message::Finder(Finder::Search));
+        }
         let mut header = Row::new()
             .spacing(12)
             .align_y(iced::Center)
             .push(text(title).size(16))
-            .push(
-                text_input("Search…", &b.query)
-                    .on_input(Message::BrowserSearch)
-                    .width(280)
-                    .padding([6, 8])
-                    .style(style::input(true)),
+            .push(row![place(false, "On disk"), place(true, "Find online")].spacing(4))
+            .push(search);
+        if online && b.kind == ResourceKind::Checkpoint {
+            let families: Vec<FamilyChoice> = std::iter::once(FamilyChoice(None))
+                .chain(ModelFamily::ALL.iter().map(|f| FamilyChoice(Some(*f))))
+                .collect();
+            header = header.push(
+                pick_list(families, Some(FamilyChoice(b.family)), |c| {
+                    Message::BrowserFamily(c.0)
+                })
+                .text_size(12)
+                .padding([4, 8]),
             );
-        if b.kind == ResourceKind::Checkpoint {
+        } else if b.kind == ResourceKind::Checkpoint {
             let chip = |label: &'static str, family: Option<ModelFamily>| {
                 button(text(label).size(12))
                     .padding([4, 12])
@@ -463,6 +505,16 @@ impl App {
             .style(style::card(in_use))
             .clip(true)
             .into()
+    }
+}
+
+/// A family to search for, or any.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FamilyChoice(Option<ModelFamily>);
+
+impl std::fmt::Display for FamilyChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0.map_or("Any family", ModelFamily::label))
     }
 }
 

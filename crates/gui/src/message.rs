@@ -85,6 +85,7 @@ pub enum Message {
     BrowserFamily(Option<ModelFamily>),
     Carousel(Sha256, isize),
     Pick(Sha256),
+    Finder(crate::finder::Finder),
 
     // Import
     ToggleImportMenu,

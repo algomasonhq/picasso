@@ -253,6 +253,50 @@ impl crate::Service {
         found.map_err(crate::ServiceError::Io)
     }
 
+    /// A find's preview picture.
+    ///
+    /// # Errors
+    /// The picture can't be fetched.
+    pub async fn preview_bytes(&self, url: &str) -> Result<Vec<u8>, crate::ServiceError> {
+        huggingface::fetch(url)
+            .await
+            .map_err(crate::ServiceError::Io)
+    }
+
+    /// The file a GUI download takes from a find: its main file, else the one
+    /// model file at the top of a repository, else the first.
+    ///
+    /// # Errors
+    /// The source can't be reached or offers no file.
+    pub async fn main_file(&self, found: &FoundModel) -> Result<Wanted, crate::ServiceError> {
+        let full;
+        let model = if found.versions.iter().any(|v| !v.files.is_empty()) {
+            found
+        } else {
+            full = self.model_files(found.source, &found.id).await?;
+            &full
+        };
+        let version = model.versions.first();
+        let files = version.map(|v| v.files.as_slice()).unwrap_or_default();
+        let file = files
+            .iter()
+            .find(|f| f.primary)
+            .or_else(|| files.iter().find(|f| !f.name.contains('/')))
+            .or(files.first())
+            .ok_or_else(|| {
+                crate::ServiceError::Io(format!("{} offers no model file", found.name))
+            })?;
+        let kind = found.kind.ok_or_else(|| {
+            crate::ServiceError::Io(format!("what kind of file {} is isn't known", found.name))
+        })?;
+        Ok(Wanted {
+            source: found.source,
+            kind,
+            name: found.name.clone(),
+            file: file.clone(),
+        })
+    }
+
     fn hf_token(&self) -> Option<&str> {
         self.settings().huggingface_token.as_deref()
     }

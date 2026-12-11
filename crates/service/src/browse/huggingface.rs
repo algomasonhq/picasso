@@ -82,6 +82,19 @@ async fn get<T: serde::de::DeserializeOwned>(
     response.json().await.map_err(|e| e.to_string())
 }
 
+/// Bytes at `url` (a preview picture), at most 8 MB.
+pub async fn fetch(url: &str) -> Result<Vec<u8>, String> {
+    let response = client()?.get(url).send().await.map_err(|e| e.to_string())?;
+    if !response.status().is_success() {
+        return Err(format!("HTTP {}", response.status()));
+    }
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    if bytes.len() > 8_000_000 {
+        return Err("picture too big".to_owned());
+    }
+    Ok(bytes.to_vec())
+}
+
 const EXPAND: &[&str] = &["gated", "cardData", "downloads", "likes", "tags"];
 
 /// Repositories matching the query (files not listed: see `model`).
