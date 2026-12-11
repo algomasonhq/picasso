@@ -11,7 +11,7 @@ use iced::{
     Color, ContentFit, Element, Length, Point, Rectangle, Renderer, Size, Task, Theme, mouse,
 };
 use picasso_service::domain::{
-    Control, ControlKind, Extend, InputImage, Look, Person, Recipe, Video, size_for,
+    Control, ControlKind, Extend, InputImage, Look, ModelFamily, Person, Recipe, Video, size_for,
 };
 use picasso_service::{Upscale, UpscaleMethod};
 
@@ -149,7 +149,7 @@ impl App {
         if family.is_none_or(|f| f.capabilities().video.is_none()) {
             return Some("Pick a video model (Wan)");
         }
-        let needs_picture = family.is_some_and(picasso_service::domain::ModelFamily::needs_start);
+        let needs_picture = family.is_some_and(ModelFamily::needs_start);
         (needs_picture && self.start.is_none())
             .then_some("This model needs a picture to start from")
     }
@@ -241,6 +241,9 @@ impl App {
             } else {
                 Vec::new()
             },
+            end: (self.tab == Tab::Video)
+                .then(|| start.references.first().cloned())
+                .flatten(),
             invert,
             ..InputImage::default()
         });
@@ -522,6 +525,9 @@ impl App {
             col = col.push(self.image_options(start));
         }
         if self.tab == Tab::Video {
+            if self.family().is_some_and(ModelFamily::ends_on_picture) {
+                col = col.push(end_row(&start.references));
+            }
             col = col.push(length_row(self.video()));
         }
         let (w, h) = start.extend.around(start.size.0, start.size.1);
@@ -643,6 +649,34 @@ fn references_row<'a>(references: &'a [PathBuf], label: &'a str) -> Element<'a, 
         text("Add a picture…").size(12),
         Some(Message::Tool(Tool::AddReference)),
     ))
+    .into()
+}
+
+/// Video, first-and-last-frame models: the picture the clip ends on (the
+/// Video tab keeps it as the start's one reference).
+fn end_row(references: &[PathBuf]) -> Element<'_, Message> {
+    let Some(end) = references.first() else {
+        return row![
+            widgets::dim("Ends on").size(12),
+            action(
+                text("Pick a picture… (optional)").size(12),
+                Some(Message::Tool(Tool::AddReference)),
+            )
+        ]
+        .spacing(8)
+        .align_y(iced::Center)
+        .into();
+    };
+    row![
+        widgets::dim("Ends on").size(12),
+        image(image::Handle::from_path(end))
+            .width(56)
+            .height(56)
+            .content_fit(ContentFit::Cover),
+        ghost("✕", Message::Tool(Tool::RemoveReference(0))),
+    ]
+    .spacing(8)
+    .align_y(iced::Center)
     .into()
 }
 

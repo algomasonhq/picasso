@@ -32,9 +32,24 @@ impl App {
             if let Some(back) = self.back_to_grid() {
                 pane = pane.push(back);
             }
-            pane = pane.push(image_actions(path, self.tab, self.compare_toggle(path)));
+            pane = pane.push(image_actions(
+                path,
+                self.tab,
+                self.compare_toggle(path),
+                self.full_screen(path),
+            ));
         }
         pane.push(self.meta()).into()
+    }
+
+    /// Opens `shown` full screen, among the history's pictures.
+    fn full_screen(&self, shown: &std::path::Path) -> Message {
+        let mut paths: Vec<_> = self.shots.iter().map(|s| s.path.clone()).collect();
+        let index = paths.iter().position(|p| p == shown).unwrap_or_else(|| {
+            paths.insert(0, shown.to_path_buf());
+            0
+        });
+        Message::Photo(crate::photo::PhotoMsg::Open(paths, index))
     }
 
     /// The source image of an import arrived (or there is none).
@@ -251,6 +266,7 @@ fn image_actions(
     path: &std::path::Path,
     here: Tab,
     compare: Option<Message>,
+    full_screen: Message,
 ) -> Element<'_, Message> {
     let link = |caption: String, message: Message| {
         button(text(caption).size(12))
@@ -282,6 +298,7 @@ fn image_actions(
         row![
             play_link(path),
             iced::widget::Row::new().extend(compare.map(Element::from)),
+            link("⛶ Full screen".to_owned(), full_screen),
             link("Open".to_owned(), Message::OpenImage(path.to_path_buf())),
             link(
                 "Show in folder".to_owned(),

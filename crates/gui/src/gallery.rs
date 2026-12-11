@@ -14,6 +14,7 @@ use picasso_service::domain::sampler_label;
 use crate::app::{App, Modal};
 use crate::history::Shot;
 use crate::message::Message;
+use crate::photo::PhotoMsg;
 use crate::widgets::{self, action, ghost};
 use crate::{jobs, style};
 
@@ -261,6 +262,13 @@ fn large<'a>(g: &'a Gallery, i: usize, shot: &'a Shot) -> Element<'a, Message> {
         space().width(Length::Fill),
         step("‹ Newer", -1, i > 0),
         step("Older ›", 1, i + 1 < g.shots.len()),
+        action(
+            text("⛶ Full screen"),
+            Some(Message::Photo(PhotoMsg::Open(
+                g.shots.iter().map(|s| s.path.clone()).collect(),
+                i,
+            ))),
+        ),
         ghost("✕", Message::CloseModal),
     ]
     .spacing(10)

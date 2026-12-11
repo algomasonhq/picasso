@@ -140,6 +140,8 @@ pub enum Message {
     SettingsMp4(bool),
     /// The node editor.
     Nodes(crate::nodes::NodeMsg),
+    /// The full-screen photo viewer.
+    Photo(crate::photo::PhotoMsg),
     SettingsPage(SettingsPage),
     SettingsSearch(String),
     BrowseFolder(Folder),

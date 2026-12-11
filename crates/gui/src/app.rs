@@ -21,6 +21,7 @@ use crate::gallery::Gallery;
 use crate::history::Shot;
 use crate::import::LinkDialog;
 use crate::message::{Message, PromptBox, Tool};
+use crate::photo::PhotoMsg;
 use crate::settings::SettingsDialog;
 use crate::start_pane::UpscaleChoice;
 use crate::widgets::{self, action, ghost};
@@ -38,6 +39,8 @@ pub enum Modal {
     Gallery(Gallery),
     /// The node editor (its state lives in `App::node_editor`).
     Nodes,
+    /// A picture full screen.
+    Photo(crate::photo::Photo),
 }
 
 /// The MCP server's state, for the status bar.
@@ -298,6 +301,7 @@ impl App {
             Message::SaveSettings => self.save_settings(),
 
             Message::Nodes(msg) => self.nodes_update(msg),
+            Message::Photo(msg) => self.photo_update(msg),
             Message::OpenGallery
             | Message::GalleryLoaded(_)
             | Message::GalleryMore
@@ -424,6 +428,7 @@ impl App {
     fn window_key(&mut self, message: &Message) -> Task<Message> {
         match *message {
             Message::Arrow(step) => match &self.modal {
+                Some(Modal::Photo(_)) => self.photo_update(PhotoMsg::Step(step)),
                 Some(Modal::Gallery(g)) if g.open.is_some() => {
                     self.gallery_update(Message::GalleryStep(step))
                 }
@@ -440,6 +445,11 @@ impl App {
                 },
                 _ => Task::none(),
             },
+            Message::Escape | Message::CloseModal
+                if matches!(self.modal, Some(Modal::Photo(_))) =>
+            {
+                self.photo_update(PhotoMsg::Close)
+            }
             Message::Escape => {
                 if let Some(Modal::Gallery(g)) = &mut self.modal
                     && g.open.is_some()
@@ -743,6 +753,7 @@ impl App {
                 widgets::modal(page, crate::gallery::view(g), Message::CloseModal)
             }
             Some(Modal::Nodes) => widgets::modal(page, self.nodes_view(), Message::CloseModal),
+            Some(Modal::Photo(p)) => crate::photo::view(p),
         }
     }
 
@@ -801,6 +812,13 @@ fn on_event(event: Event, status: event::Status, _: window::Id) -> Option<Messag
             key::Named::Delete => Some(Message::DeleteKey),
             _ => None,
         },
+        // The photo viewer's zoom keys, when nothing else took them.
+        Event::Keyboard(keyboard::Event::KeyPressed {
+            key: keyboard::Key::Character(c),
+            ..
+        }) if status == event::Status::Ignored => {
+            crate::viewer::ZoomTo::from_key(c.as_str()).map(|to| Message::Photo(PhotoMsg::Zoom(to)))
+        }
         Event::Window(window::Event::FileDropped(path)) => Some(Message::FileDropped(path)),
         _ => None,
     }

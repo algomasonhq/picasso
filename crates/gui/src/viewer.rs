@@ -5,6 +5,7 @@
 
 use std::time::{Duration, Instant};
 
+use iced::keyboard;
 use iced::mouse;
 use iced::widget::canvas::{self, Action, Event, Frame, Geometry};
 use iced::widget::image::Handle;
@@ -31,6 +32,33 @@ pub struct Before {
     pub place: Rectangle,
 }
 
+/// A zoom asked for from outside the picture (buttons, keys).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ZoomTo {
+    /// The whole picture in view.
+    Fit,
+    /// One picture pixel per screen pixel.
+    Actual,
+    /// A step closer.
+    In,
+    /// A step back.
+    Out,
+}
+
+impl ZoomTo {
+    /// The zoom a key asks for: 0 fits, 1 is actual size, + and - step.
+    #[must_use]
+    pub fn from_key(key: &str) -> Option<Self> {
+        Some(match key {
+            "0" => Self::Fit,
+            "1" => Self::Actual,
+            "+" | "=" => Self::In,
+            "-" => Self::Out,
+            _ => return None,
+        })
+    }
+}
+
 /// The viewer's content.
 #[derive(Clone, Debug)]
 pub struct Viewer {
@@ -39,6 +67,10 @@ pub struct Viewer {
     before: Option<Before>,
     /// Sent by a plain click.
     on_click: Option<Message>,
+    /// The latest zoom asked for, numbered so each is applied once.
+    request: Option<(u32, ZoomTo)>,
+    /// Keys zoom too: 0 fits, 1 is actual size, + and - step.
+    keys: bool,
 }
 
 /// Builds the viewer for `picture` of `size` pixels.
@@ -53,6 +85,28 @@ pub fn viewer<'a>(
         size,
         before,
         on_click,
+        request: None,
+        keys: false,
+    })
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .into()
+}
+
+/// The full-screen viewer's picture: keys zoom it, and `request` is the
+/// latest Fit or 1:1 asked for by a button.
+pub fn photo<'a>(
+    picture: Handle,
+    size: (u32, u32),
+    request: Option<(u32, ZoomTo)>,
+) -> Element<'a, Message> {
+    canvas::Canvas::new(Viewer {
+        picture,
+        size,
+        before: None,
+        on_click: None,
+        request,
+        keys: true,
     })
     .width(Length::Fill)
     .height(Length::Fill)
@@ -72,6 +126,8 @@ pub struct View {
     split: Option<f32>,
     drag: Drag,
     last_click: Option<Instant>,
+    /// The number of the last zoom request applied.
+    applied: u32,
 }
 
 #[derive(Debug, Default)]
@@ -172,9 +228,56 @@ impl Viewer {
             *view = View {
                 picture: Some(self.picture.clone()),
                 zoom: 1.0,
+                // A request made for the last picture stays done.
+                applied: view.applied,
                 ..View::default()
             };
         }
+    }
+
+    /// The zoom that shows one picture pixel per screen pixel (never less
+    /// than fitted).
+    fn actual(&self, bounds: Size) -> f32 {
+        (1.0 / self.fit_scale(bounds).max(f32::EPSILON)).max(1.0)
+    }
+
+    fn zoom_to(&self, view: &mut View, bounds: Size, to: ZoomTo) {
+        let middle = Point::new(bounds.width / 2.0, bounds.height / 2.0);
+        match to {
+            ZoomTo::Fit => {
+                view.zoom = 1.0;
+                view.focus = None;
+            }
+            ZoomTo::Actual => self.zoom_at(view, bounds, middle, self.actual(bounds)),
+            ZoomTo::In => self.zoom_at(view, bounds, middle, view.zoom * WHEEL_STEP),
+            ZoomTo::Out => self.zoom_at(view, bounds, middle, view.zoom / WHEEL_STEP),
+        }
+    }
+
+    /// 0, 1, + and - zoom in the full-screen viewer; the arrows go to the
+    /// next or previous picture.
+    fn key(
+        &self,
+        view: &mut View,
+        bounds: Size,
+        event: &keyboard::Event,
+    ) -> Option<Action<Message>> {
+        let keyboard::Event::KeyPressed { key, .. } = event else {
+            return None;
+        };
+        let c = match key {
+            keyboard::Key::Character(c) => c,
+            keyboard::Key::Named(keyboard::key::Named::ArrowLeft) => {
+                return Some(Action::publish(Message::Arrow(-1)).and_capture());
+            }
+            keyboard::Key::Named(keyboard::key::Named::ArrowRight) => {
+                return Some(Action::publish(Message::Arrow(1)).and_capture());
+            }
+            _ => return None,
+        };
+        let to = ZoomTo::from_key(c.as_str())?;
+        self.zoom_to(view, bounds, to);
+        Some(Action::request_redraw().and_capture())
     }
 
     /// The focus that keeps `place` where it is on a `bounds` canvas.
@@ -209,11 +312,20 @@ impl canvas::Program<Message> for Viewer {
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> Option<Action<Message>> {
-        let Event::Mouse(event) = event else {
-            return None;
-        };
         self.own(view);
         let size = bounds.size();
+        if let Some((seq, to)) = self.request
+            && seq != view.applied
+        {
+            view.applied = seq;
+            self.zoom_to(view, size, to);
+            return Some(Action::request_redraw());
+        }
+        let event = match event {
+            Event::Mouse(event) => event,
+            Event::Keyboard(event) if self.keys => return self.key(view, size, event),
+            _ => return None,
+        };
         match event {
             mouse::Event::WheelScrolled { delta } => {
                 let at = cursor.position_in(bounds)?;
@@ -317,11 +429,10 @@ impl Viewer {
         if double {
             view.last_click = None;
             view.drag = Drag::None;
-            let actual = 1.0 / self.fit_scale(size).max(f32::EPSILON);
             let zoom = if view.zoom > 1.0 {
                 1.0
             } else {
-                actual.max(2.0)
+                self.actual(size).max(2.0)
             };
             self.zoom_at(view, size, at, zoom);
             return Action::request_redraw().and_capture();
@@ -437,7 +548,91 @@ mod tests {
             size: (2000, 1000),
             before: None,
             on_click: None,
+            request: None,
+            keys: true,
         }
+    }
+
+    #[test]
+    fn actual_size_shows_one_picture_pixel_per_screen_pixel() {
+        let v = viewer();
+        let mut view = View::default();
+        v.own(&mut view);
+        let bounds = Size::new(500.0, 500.0);
+        v.zoom_to(&mut view, bounds, ZoomTo::Actual);
+        assert!((v.placement(&view, bounds).scale - 1.0).abs() < 1e-4);
+        v.zoom_to(&mut view, bounds, ZoomTo::Fit);
+        assert!((v.placement(&view, bounds).scale - 0.25).abs() < 1e-4);
+    }
+
+    #[test]
+    fn keys_zoom_and_fit() {
+        let v = viewer();
+        let mut view = View::default();
+        let bounds = Rectangle::new(Point::ORIGIN, Size::new(500.0, 500.0));
+        let key = |c: &str| {
+            let c = iced::keyboard::key::Key::Character(c.into());
+            Event::Keyboard(keyboard::Event::KeyPressed {
+                key: c.clone(),
+                modified_key: c.clone(),
+                physical_key: keyboard::key::Physical::Unidentified(
+                    keyboard::key::NativeCode::Unidentified,
+                ),
+                location: keyboard::Location::Standard,
+                modifiers: keyboard::Modifiers::empty(),
+                text: None,
+                repeat: false,
+            })
+        };
+        let _ =
+            canvas::Program::update(&v, &mut view, &key("1"), bounds, mouse::Cursor::Unavailable);
+        assert!((v.placement(&view, bounds.size()).scale - 1.0).abs() < 1e-4);
+        let _ =
+            canvas::Program::update(&v, &mut view, &key("0"), bounds, mouse::Cursor::Unavailable);
+        assert!((view.zoom - 1.0).abs() < f32::EPSILON);
+        let _ =
+            canvas::Program::update(&v, &mut view, &key("+"), bounds, mouse::Cursor::Unavailable);
+        assert!(view.zoom > 1.0);
+    }
+
+    #[test]
+    fn a_key_fits_after_a_button_zoomed() {
+        let mut v = viewer();
+        v.request = Some((1, ZoomTo::Actual));
+        let mut view = View::default();
+        let bounds = Rectangle::new(Point::ORIGIN, Size::new(500.0, 500.0));
+        let redraw = Event::Window(iced::window::Event::RedrawRequested(Instant::now()));
+        let zero = Event::Keyboard(keyboard::Event::KeyPressed {
+            key: keyboard::Key::Character("0".into()),
+            modified_key: keyboard::Key::Character("0".into()),
+            physical_key: keyboard::key::Physical::Unidentified(
+                keyboard::key::NativeCode::Unidentified,
+            ),
+            location: keyboard::Location::Standard,
+            modifiers: keyboard::Modifiers::empty(),
+            text: Some("0".into()),
+            repeat: false,
+        });
+        let none = mouse::Cursor::Unavailable;
+        let _ = canvas::Program::update(&v, &mut view, &redraw, bounds, none);
+        assert!(view.zoom > 1.0);
+        let _ = canvas::Program::update(&v, &mut view, &zero, bounds, none);
+        let _ = canvas::Program::update(&v, &mut view, &redraw, bounds, none);
+        assert!((view.zoom - 1.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_zoom_request_is_applied_once_and_not_to_the_next_picture() {
+        let mut v = viewer();
+        let mut view = View::default();
+        let bounds = Rectangle::new(Point::ORIGIN, Size::new(500.0, 500.0));
+        v.request = Some((1, ZoomTo::Actual));
+        let redraw = Event::Window(iced::window::Event::RedrawRequested(Instant::now()));
+        let _ = canvas::Program::update(&v, &mut view, &redraw, bounds, mouse::Cursor::Unavailable);
+        assert!(view.zoom > 1.0);
+        v.picture = Handle::from_rgba(1, 1, vec![255; 4]);
+        let _ = canvas::Program::update(&v, &mut view, &redraw, bounds, mouse::Cursor::Unavailable);
+        assert!((view.zoom - 1.0).abs() < f32::EPSILON);
     }
 
     #[test]

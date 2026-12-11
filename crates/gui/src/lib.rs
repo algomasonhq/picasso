@@ -14,6 +14,7 @@ mod jobs;
 mod mask;
 mod message;
 mod nodes;
+mod photo;
 mod preview;
 mod prompt_box;
 mod recipe_panel;
