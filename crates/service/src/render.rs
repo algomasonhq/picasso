@@ -353,6 +353,40 @@ pub fn video_path(picture: &std::path::Path) -> Option<PathBuf> {
 
 const VIDEO_EXTENSIONS: [&str; 2] = ["mp4", "gif"];
 
+impl Service {
+    /// The frames of a saved clip (MP4 or GIF), for playing in the app. An
+    /// MP4 needs the OpenH264 codec, fetched like for saving one.
+    pub async fn play(
+        &self,
+        video: &std::path::Path,
+    ) -> Result<crate::generate::playback::Playback, ServiceError> {
+        use crate::generate::playback;
+        let is_mp4 = video
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("mp4"));
+        let h264 = if is_mp4 {
+            let dir = self.settings().cache_dir.join("codecs");
+            Some(
+                crate::generate::h264::load(self.downloader(), &dir)
+                    .await
+                    .ok_or_else(|| {
+                        ServiceError::Io("the H.264 codec isn't available to play MP4".into())
+                    })?,
+            )
+        } else {
+            None
+        };
+        let video = video.to_path_buf();
+        tokio::task::spawn_blocking(move || match h264 {
+            Some(h264) => playback::read_mp4(&video, h264),
+            None => playback::read_gif(&video),
+        })
+        .await
+        .map_err(|e| ServiceError::Io(e.to_string()))?
+        .map_err(ServiceError::Io)
+    }
+}
+
 /// Saves `clip` beside its first frame: MP4 with the codec, GIF without.
 fn save_clip(
     picture: &std::path::Path,

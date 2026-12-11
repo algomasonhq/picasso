@@ -702,8 +702,8 @@ impl App {
         self.refresh_files()
     }
 
-    pub fn subscription(_: &Self) -> Subscription<Message> {
-        event::listen_with(on_event)
+    pub fn subscription(app: &Self) -> Subscription<Message> {
+        Subscription::batch([event::listen_with(on_event), crate::photo::ticks(app)])
     }
 
     pub fn view(&self) -> Element<'_, Message> {

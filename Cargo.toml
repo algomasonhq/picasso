@@ -35,6 +35,7 @@ axum = "0.8"
 jpeg-encoder = "0.7.1"
 imageproc = { version = "0.27.0", default-features = false }
 # Cisco's own build, loaded at run time (Cisco covers the H.264 royalties for it only).
+mp4 = "0.14"
 openh264 = { version = "0.9.10", default-features = false, features = ["libloading"] }
 bzip2 = "0.6.1"
 muxide = { version = "0.5.0", default-features = false }

@@ -36,20 +36,22 @@ impl App {
                 path,
                 self.tab,
                 self.compare_toggle(path),
-                self.full_screen(path),
+                self.full_screen(path, false),
+                self.full_screen(path, true),
             ));
         }
         pane.push(self.meta()).into()
     }
 
     /// Opens `shown` full screen, among the history's pictures.
-    fn full_screen(&self, shown: &std::path::Path) -> Message {
+    /// `play` starts the picture's clip at once.
+    fn full_screen(&self, shown: &std::path::Path, play: bool) -> Message {
         let mut paths: Vec<_> = self.shots.iter().map(|s| s.path.clone()).collect();
         let index = paths.iter().position(|p| p == shown).unwrap_or_else(|| {
             paths.insert(0, shown.to_path_buf());
             0
         });
-        Message::Photo(crate::photo::PhotoMsg::Open(paths, index))
+        Message::Photo(crate::photo::PhotoMsg::Open(paths, index, play))
     }
 
     /// The source image of an import arrived (or there is none).
@@ -267,6 +269,7 @@ fn image_actions(
     here: Tab,
     compare: Option<Message>,
     full_screen: Message,
+    play: Message,
 ) -> Element<'_, Message> {
     let link = |caption: String, message: Message| {
         button(text(caption).size(12))
@@ -296,7 +299,7 @@ fn image_actions(
     });
     column![
         row![
-            play_link(path),
+            play_link(path, play),
             iced::widget::Row::new().extend(compare.map(Element::from)),
             link("⛶ Full screen".to_owned(), full_screen),
             link("Open".to_owned(), Message::OpenImage(path.to_path_buf())),
@@ -333,15 +336,16 @@ pub fn live_handle(preview: &picasso_service::Image) -> image::Handle {
     image::Handle::from_rgba(preview.width, preview.height, rgba)
 }
 
-/// "Play video" when the picture is a clip's first frame.
-fn play_link<'a>(path: &Path) -> Element<'a, Message> {
-    let Some(video) = picasso_service::video_path(path) else {
+/// "Play video" when the picture is a clip's first frame: it plays full
+/// screen in the app.
+fn play_link<'a>(path: &Path, play: Message) -> Element<'a, Message> {
+    if picasso_service::video_path(path).is_none() {
         return Space::new().into();
-    };
+    }
     button(text("▶ Play video").size(12))
         .padding([2, 6])
         .style(style::ghost)
-        .on_press(Message::OpenImage(video))
+        .on_press(play)
         .into()
 }
 

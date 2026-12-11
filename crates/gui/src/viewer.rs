@@ -71,6 +71,9 @@ pub struct Viewer {
     request: Option<(u32, ZoomTo)>,
     /// Keys zoom too: 0 fits, 1 is actual size, + and - step.
     keys: bool,
+    /// What is shown, when that isn't the picture itself: a playing clip's
+    /// frames change while zoom and pan stay.
+    key: Option<u64>,
 }
 
 /// Builds the viewer for `picture` of `size` pixels.
@@ -87,6 +90,7 @@ pub fn viewer<'a>(
         on_click,
         request: None,
         keys: false,
+        key: None,
     })
     .width(Length::Fill)
     .height(Length::Fill)
@@ -95,10 +99,12 @@ pub fn viewer<'a>(
 
 /// The full-screen viewer's picture: keys zoom it, and `request` is the
 /// latest Fit or 1:1 asked for by a button.
+/// `key` names what is shown when frames of one clip follow each other.
 pub fn photo<'a>(
     picture: Handle,
     size: (u32, u32),
     request: Option<(u32, ZoomTo)>,
+    key: Option<u64>,
 ) -> Element<'a, Message> {
     canvas::Canvas::new(Viewer {
         picture,
@@ -107,6 +113,7 @@ pub fn photo<'a>(
         on_click: None,
         request,
         keys: true,
+        key,
     })
     .width(Length::Fill)
     .height(Length::Fill)
@@ -118,6 +125,8 @@ pub fn photo<'a>(
 pub struct View {
     /// Which picture this view is of; another one starts fitted.
     picture: Option<Handle>,
+    /// The viewer's `key` when it had one.
+    key: Option<u64>,
     /// 1 = fitted.
     zoom: f32,
     /// The picture point at the middle of the canvas; `None` = its middle.
@@ -181,7 +190,10 @@ impl Viewer {
     }
 
     fn is_current(&self, view: &View) -> bool {
-        view.picture.as_ref() == Some(&self.picture)
+        match self.key {
+            Some(key) => view.key == Some(key),
+            None => view.key.is_none() && view.picture.as_ref() == Some(&self.picture),
+        }
     }
 
     /// The zoom, 1 when the view is of another picture.
@@ -227,6 +239,7 @@ impl Viewer {
         if !self.is_current(view) {
             *view = View {
                 picture: Some(self.picture.clone()),
+                key: self.key,
                 zoom: 1.0,
                 // A request made for the last picture stays done.
                 applied: view.applied,
@@ -550,6 +563,7 @@ mod tests {
             on_click: None,
             request: None,
             keys: true,
+            key: None,
         }
     }
 
@@ -618,6 +632,22 @@ mod tests {
         assert!(view.zoom > 1.0);
         let _ = canvas::Program::update(&v, &mut view, &zero, bounds, none);
         let _ = canvas::Program::update(&v, &mut view, &redraw, bounds, none);
+        assert!((view.zoom - 1.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn frames_of_one_clip_keep_the_zoom() {
+        let mut v = viewer();
+        v.key = Some(7);
+        let mut view = View::default();
+        let bounds = Size::new(500.0, 500.0);
+        v.own(&mut view);
+        v.zoom_to(&mut view, bounds, ZoomTo::Actual);
+        v.picture = Handle::from_rgba(1, 1, vec![9; 4]);
+        v.own(&mut view);
+        assert!(view.zoom > 1.0);
+        v.key = Some(8);
+        v.own(&mut view);
         assert!((view.zoom - 1.0).abs() < f32::EPSILON);
     }
 

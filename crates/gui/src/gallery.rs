@@ -267,6 +267,7 @@ fn large<'a>(g: &'a Gallery, i: usize, shot: &'a Shot) -> Element<'a, Message> {
             Some(Message::Photo(PhotoMsg::Open(
                 g.shots.iter().map(|s| s.path.clone()).collect(),
                 i,
+                false,
             ))),
         ),
         ghost("✕", Message::CloseModal),
